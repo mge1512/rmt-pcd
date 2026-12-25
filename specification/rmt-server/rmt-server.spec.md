@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.1.1
+Version:      4.2.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -75,7 +75,9 @@ This specification differs from RMT 3.2.0 in these points:
 7. The database can be a MariaDB, a PostgreSQL or an SQLite 3 database
    (see INTERFACES). RMT 3.2.0 supports MariaDB. Its use with another
    adapter is an experiment, and its units need the unit of the MariaDB
-   server.
+   server. The units of this specification want the units of a MariaDB
+   server and of a PostgreSQL server, and they start without them (see
+   DEPLOYMENT).
 8. The server does not export metrics. The behavior export-metrics is a
    TODO for a later Version. RMT 3.2.0 exports metrics when
    `scc.metrics.enabled` is true.
@@ -3554,10 +3556,21 @@ documentation and rmt-cli use them:
 
 The units of RMT 3.2.0 require the unit `mysql.service`. The units of
 this server require no unit of a database server. The administrator
-selects the database engine in the configuration file.
-`rmt-server-migration.service` starts after
-`mariadb.service`, `mysql.service` and `postgresql.service` when the
-host has one of them.
+selects the database engine in the configuration file. The units
+`rmt-server.service`, `rmt-server-migration.service` and
+`rmt-uptime-cleanup.service` have these two directives:
+
+```
+Wants=mariadb.service postgresql.service
+After=mariadb.service mysql.service postgresql.service
+```
+
+As a result, a database server on the same host starts with RMT, and
+RMT starts after it. The service manager ignores a unit that the host
+does not have. When the database server fails to start, the service
+manager still starts the units of RMT, and `database-setup` reports
+that it cannot connect. A database server on another host and SQLite 3
+need no unit.
 
 `cleanup-profiles` has no unit. An administrator runs it when needed.
 The units that run rmt-cli are in the specification of rmt-cli.
