@@ -1,0 +1,63 @@
+# rmt-pcd
+
+Specifications of the Repository Mirroring Tool (RMT) in the format of
+Post-Coding Development (PCD).
+
+RMT is a registration proxy for the SUSE Customer Center (SCC) and a
+mirror for package repositories. The specifications in this repository
+describe what RMT does. They name no programming language. The goal is a
+new implementation of RMT in Go or in Rust, built from these
+specifications.
+
+This repository has specifications only. It has no program code.
+
+## Origin
+
+The specifications were derived from the source of RMT 3.2.0
+(https://github.com/SUSE/rmt, commit
+5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). Each
+specification lists the points where it differs from RMT 3.2.0. The
+license and the author in the META section of each specification are
+those of RMT.
+
+## Content
+
+| Path | Content |
+|---|---|
+| `specification/rmt-server/rmt-server.spec.md` | The server: registration API, service index, health check, maintenance of the database |
+| `specification/rmt-server/CHANGELOG.md` | The versions of that specification |
+| `specification/rmt-cli/rmt-cli.spec.md` | The command line tool: SCC data, mirroring, systems, products and repositories |
+| `specification/rmt-cli/CHANGELOG.md` | The versions of that specification |
+
+Each specification is complete without the other. Both have the same
+record types and the same Configuration type in their TYPES sections. A
+change of these types must be made in both files.
+
+## Steps
+
+| Step | Content | State |
+|---|---|---|
+| 1 | The specifications as derived from RMT 3.2.0, with MariaDB as the database | Version 3.2.0 of both specifications |
+| 2 | MariaDB, PostgreSQL or SQLite 3 as the database | not started |
+| 3 | The public cloud plug-ins of RMT | not started |
+
+## Not covered
+
+- the eight public cloud plug-ins of RMT 3.2.0
+- the program `rmt-data-import`
+- the message catalogs for languages other than English
+- the client scripts `rmt-client-setup` and `rmt-client-setup-res`
+- the configuration of the reverse proxy, the Ansible playbook, the
+  script for command completion and the manual page
+
+## Checks
+
+The specifications are checked with pcd-lint 0.4.0 and pcd-slice 0.1.1
+from https://github.com/mge1512/pcd:
+
+```
+pcd-lint strict=true specification/rmt-server/rmt-server.spec.md
+pcd-slice check spec=specification/rmt-server/rmt-server.spec.md
+pcd-lint strict=true specification/rmt-cli/rmt-cli.spec.md
+pcd-slice check spec=specification/rmt-cli/rmt-cli.spec.md
+```
