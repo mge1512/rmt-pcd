@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.10.0
+Version:      4.11.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -79,10 +79,8 @@ This specification differs from RMT 3.2.0 in these points:
 | Wrong number of arguments for a `repos custom` command | the message has `rmt-cli repos custom add` | the message has `rmt-cli custom add` |
 | Text option without a value, for example `--before` at the end | invocation error | the name of the option is the value |
 | `--limit` | whole numbers of 0 or more | also numbers with a fraction |
-| Option value attached to a short option, for example `-l5` | not an option | accepted |
 | `-?` and `-D` | not accepted | other names of `help` |
 | Help output | never cut and never wrapped | cut or wrapped at the width of the terminal |
-| `%` and `_` in `--name` of `products list` | ordinary characters | wildcards |
 | Line `RMT version` in the journal format | once per run | once for every part that logs |
 | `scc.host` is not an HTTP URL | exit code 1 | exit code 0 |
 | Number in the debug line about obsolete repositories | the number of removed repositories | always 0 |
@@ -95,7 +93,7 @@ This specification differs from RMT 3.2.0 in these points:
 | `--do-not-raise-unpublished` and a repository id that was not found | the id has no product | the id is compared with the row ids of the repositories |
 | `systems scc-sync`: SCC rejects the systems with a status other than 413 | error line in the log, the run goes on | internal error |
 | `systems list` for a System without a hostname | empty cell | internal error |
-| `--before` of `systems purge` | the form YYYY-MM-DD | every form that the date parser of Ruby accepts |
+| `--before` of `systems purge` | the ten date forms of systems-purge, each with a year of four digits | every form that the date parser of Ruby accepts, for example `28` for a day of the current month |
 | The settings `database.port` and `database.socket` | select the connection to the database server (see INTERFACES) | not read |
 | `version` with `--debug` | a second line with the checksum of the specification | the version number only |
 
@@ -869,7 +867,10 @@ STEPS:
 2. Keep the products that fit every filter that has a value:
    a. release_stage: the release_stage is equal to the value.
    b. name: the name contains the value, or the identifier is equal to
-      the value.
+      the value. In the comparison with the name, two characters of the
+      value are wildcards, as in RMT 3.2.0: `%` stands for any text,
+      also for no text, and `_` stands for any one character. A `\`
+      before a character takes its special meaning away.
    c. version: the version is equal to the value. Before the comparison,
       every `SP` in the value, with the spaces around it and in any case
       of letters, becomes `.`. Example: `12 SP4` becomes `12.4`.
@@ -1956,7 +1957,7 @@ for a long time.
 
 INPUTS:
 ```
-before:       string or none    // --before, -b: a date YYYY-MM-DD
+before:       string or none    // --before, -b: a date in one of the forms of step 1
 confirmation: boolean           // --confirmation, --no-confirmation; default true
 quiet:        boolean           // --quiet, -q; default false
 ```
@@ -1971,11 +1972,12 @@ PRECONDITIONS:
 - start-up ended without an error
 
 STEPS:
-1. The date is `before`; if it is not a date of the form YYYY-MM-DD →
-   bad_date. Without `before`, or with an empty one, the date is the
-   day three months before today. A System matches when its
-   last_seen_at is earlier than the start of that date in UTC. A System
-   without last_seen_at does not match.
+1. The date is the date that `before` names. `before` has one of the
+   forms of the table below; if it has another form, or if it names a
+   day or a time that does not exist → bad_date. Without `before`, or
+   with an empty one, the date is the day three months before today. A
+   System matches when its last_seen_at is earlier than the start of
+   that date in UTC. A System without last_seen_at does not match.
 2. Without `quiet`:
    a. Collect the ids of the matching systems, highest first, 500 at a
       time. After each 500 or fewer, write
@@ -2015,6 +2017,36 @@ STEPS:
 8. If a group failed, and the collection of step 2 failed or did not
    run, write
    `Systems that have not contacted this RMT since <date> may still be in this RMT`.
+
+The forms of `before`. YYYY is a year with four digits. MM is a month
+and DD a day, each with one or two digits. Mon is the English name of a
+month or its first three letters, in any case of letters:
+
+| Form | Example |
+|---|---|
+| YYYY-MM-DD | `2022-02-28` |
+| YYYYMMDD, with eight digits | `20220228` |
+| YYYY/MM/DD | `2022/02/28` |
+| DD.MM.YYYY | `28.02.2022` |
+| DD/MM/YYYY, with the day first | `28/02/2022` |
+| DD Mon YYYY, also with `-` in place of the spaces | `28 Feb 2022`, `28-Feb-2022` |
+| Mon DD YYYY, also with a comma after the day | `Feb 28 2022`, `February 28, 2022` |
+| YYYY-MM-DD, then `T` or a space, then a time | `2022-02-28T10:11:12+01:00`, `2022-02-28 10:11:12` |
+| the output of `date -R` | `Mon, 28 Feb 2022 10:11:12 +0100` |
+| the output of `date` in the C locale | `Mon Feb 28 10:11:12 CET 2022` |
+
+A time is `HH:MM` or `HH:MM:SS`. It can have a fraction of the second
+after `.` or `,`. A zone can follow: `Z`, an offset such as `+01:00` or
+`+0100`, or a name of letters such as `UTC`, with or without a space in
+front. In the last form, a day below 10 can have a space in place of
+the first digit. rmt-cli does not compare the name of the weekday with
+the date. Spaces at the start and at the end of the value are ignored.
+
+The date is the day that the value shows. The time and the zone are not
+used, and no time is changed to another zone. RMT 3.2.0 accepts these
+forms too. It also accepts forms that this list does not have, for
+example `28` for a day of the current month, and `22-02-28` for a day
+in the year 22.
 
 All lines go to standard output unless a step says otherwise. `<date>`
 has the form YYYY-MM-DD. `<failure>` is the kind of the failure and its
@@ -2264,18 +2296,38 @@ STEPS:
    help for the top level. After a command of the top level, they are
    ordinary words.
 7. Read the options of the command from the options table. Options can
-   stand before, between and after the arguments.
-   a. A boolean option `--name` is true. `--no-name` and `--skip-name`
-      are false.
-   b. A text option and a number option take their value from the next
-      word, or from the same word after `=`. If no word follows, or the
-      next word starts with `-` → missing_value.
+   stand before, between and after the arguments. An option word has
+   one of these forms, as in RMT 3.2.0:
+   a. `--name`, or the short name `-x` of the options table. A short
+      name stands for its option.
+   b. `--name=value` or `-x=value`. The text after `=` is the value of
+      the option.
+   c. `-x` and a number in the same word, for the short name of a
+      number option. `-l5` is `-l 5`. The number is digits, also with a
+      point between them.
+   d. `-` and two or more letters, when at least one letter is a short
+      name of the command. The word stands for one short option per
+      letter, in the same order: `-nv` is `-n -v`. A letter that is no
+      short name of the command gives the argument `-` and that letter.
+      The letter `d` is the short name of `--debug` for every command.
+   e. The word `--` ends the options. It is left out, and every word
+      after it is an argument.
+8. Find the value of each option:
+   a. A boolean option is true. `--no-name` and `--skip-name` are
+      false. A boolean option can have a value, after `=` or as the
+      next word. `true`, `TRUE`, `t` and `T` give true. `false`,
+      `FALSE`, `f` and `F` give false. With such a value, the value
+      decides. Another text after `=` is an argument. Another next word
+      is not a value of the option.
+   b. A text option and a number option take the text after `=` as
+      their value. Without `=`, they take the next word. If no word
+      follows, or the next word starts with `-` → missing_value.
    c. If the value of a number option is not a whole number of 0 or
       more → bad_number.
-   d. A short name stands for its option.
-8. Every other word is an argument, also a word that starts with `-`.
-9. If the number of arguments does not fit the command table →
-   wrong_arguments.
+   d. When an option stands more than once, the last one counts.
+9. Every other word is an argument, also a word that starts with `-`.
+10. If the number of arguments does not fit the command table →
+    wrong_arguments.
 
 The command table. `LIST` stands for zero or more arguments, and every
 other name in capital letters for exactly one:
@@ -3954,6 +4006,21 @@ THEN:
     `ID,Product,Version,Arch,Product String,Release Stage,Mirror?,Last mirrored`
     `102,,15 SP6,x86_64,sle-ha/15.6/x86_64,released,false,`
 
+### EXAMPLE: products_list_name_with_wildcards (of: products-list)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli products list --all --csv --name "Test%Module"`
+THEN:
+  exit_code = 0
+  stdout has the header line and three rows, for the products 101, 103
+  and 111
+WHEN:
+  `rmt-cli products list --all --csv --name "Test_Server"`
+THEN:
+  exit_code = 0
+  stdout has the header line and two rows, for the products 100 and 110
+
 ### EXAMPLE: products_list_without_match (of: products-list)
 GIVEN:
   the setup
@@ -4674,6 +4741,31 @@ THEN:
   stderr is `No systems to be purged on this RMT instance. All systems have contacted RMT after 2026-01-01.`
   stdout is empty
 
+### EXAMPLE: systems_purge_date_forms (of: systems-purge)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli systems purge --no-confirmation --before VALUE` runs once
+  for each of these values: `2026-01-02`, `20260102`, `2026/01/02`,
+  `2.1.2026`, `02/01/2026`, `2 Jan 2026`, `January 2, 2026`,
+  `2026-01-02T23:30:00-05:00`, `Fri, 02 Jan 2026 10:11:12 +0100` and
+  `Fri Jan  2 10:11:12 CET 2026`
+THEN:
+  each run has the exit_code 0
+  stderr of each run is `No systems to be purged on this RMT instance. All systems have contacted RMT after 2026-01-02.`
+
+### EXAMPLE: systems_purge_date_forms_not_accepted (of: systems-purge)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli systems purge --no-confirmation --before VALUE` runs once
+  for each of these values: `28`, `26-01-02`, `01/13/2026`,
+  `2026-02-30` and `2 Januar 2026`
+THEN:
+  stderr of each run contains `The given date does not follow the proper format. Ensure it follows this format '<year>-<month>-<day>'.`
+  each run has the exit_code 1
+  no System was removed
+
 ### EXAMPLE: systems_purge_bad_date (of: systems-purge)
 GIVEN:
   the setup
@@ -4871,6 +4963,73 @@ WHEN:
 THEN:
   stderr is:
     `ERROR: "rmt-cli products list" was called with arguments ["--foo"]`
+    `Usage: "rmt-cli products list"`
+  exit_code = 1
+
+### EXAMPLE: parse_option_forms_for_values (of: parse-command-line)
+GIVEN:
+  the setup
+WHEN:
+  each of these command lines runs: `rmt-cli systems list -l5`,
+  `rmt-cli systems list -l=5`, `rmt-cli systems list --limit=5` and
+  `rmt-cli systems list -l 9 -l 5`
+THEN:
+  each run has the stdout and the exit_code of
+  `rmt-cli systems list --limit 5`
+
+### EXAMPLE: parse_boolean_option_with_value (of: parse-command-line)
+GIVEN:
+  the setup
+WHEN:
+  each of these command lines runs:
+  `rmt-cli products list --all --csv=false`,
+  `rmt-cli products list --all --csv false` and
+  `rmt-cli products list --csv --all --no-csv`
+THEN:
+  each run has the stdout and the exit_code of
+  `rmt-cli products list --all`
+WHEN:
+  `rmt-cli products list --all --csv=true`
+THEN:
+  the run has the stdout and the exit_code of
+  `rmt-cli products list --all --csv`
+WHEN:
+  `rmt-cli products list --csv=maybe`
+THEN:
+  stderr is:
+    `ERROR: "rmt-cli products list" was called with arguments ["maybe"]`
+    `Usage: "rmt-cli products list"`
+  exit_code = 1
+
+### EXAMPLE: parse_combined_short_options (of: parse-command-line)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli clean packages -nv --dry-run`
+THEN:
+  the run has the stdout and the exit_code of
+  `rmt-cli clean packages --non-interactive --verbose --dry-run`
+WHEN:
+  `rmt-cli systems purge -qb 2026-01-01 --no-confirmation`
+THEN:
+  the run has the stderr and the exit_code of
+  `rmt-cli systems purge --quiet --before 2026-01-01 --no-confirmation`
+WHEN:
+  `rmt-cli clean packages -nx`
+THEN:
+  stderr is:
+    `ERROR: "rmt-cli clean packages" was called with arguments ["-x"]`
+    `Usage: "rmt-cli clean packages"`
+  exit_code = 1
+
+### EXAMPLE: parse_double_dash_ends_options (of: parse-command-line)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli products list -- --csv`
+THEN:
+  stderr is:
+    `ERROR: "rmt-cli products list" was called with arguments ["--csv"]`
     `Usage: "rmt-cli products list"`
   exit_code = 1
 

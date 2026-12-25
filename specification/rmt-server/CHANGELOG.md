@@ -1,5 +1,6 @@
 # Changelog of rmt-server.spec.md
 
+- 2026-12-25: Version 4.11.0. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.10.0. The server has the new argument public=PATH for the directory of the static files. It also reads the environment variable RMT_TEST_ROOT, as rmt-cli does. The maintainer decided both on 2026-12-25, so that a test without root rights can run the examples. The variable changes the two default paths only, and a process that starts as root ignores it. TYPE ServerArguments, INTERFACE PublicDirectory, BEHAVIOR load-configuration and the INVARIANT about environment variables follow. DEPLOYMENT and point 4 of the list of differences name both. Three examples are new.
 - 2026-12-25: Version 4.9.0. DEPENDENCIES names the oldest version of each database engine that must work: MariaDB 11.8, PostgreSQL 17 and SQLite 3.51. The maintainer decided this (question 4 of the interview). They are the versions of SUSE Linux Enterprise Server 15 SP7 and 16.0 with all updates. INTERFACES no longer lists this point as open.
 - 2026-12-25: Version 4.8.0. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.
