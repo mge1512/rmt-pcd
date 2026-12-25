@@ -20,6 +20,12 @@ specification lists the points where it differs from RMT 3.2.0. The
 license and the author in the META section of each specification are
 those of RMT.
 
+## License
+
+This project has the license of RMT 3.2.0, GPL-2.0-or-later. The files
+`LICENSE` and `CONTRIBUTORS` are unchanged copies of the files of RMT
+3.2.0 at the commit that the section Origin names.
+
 ## Content
 
 | Path | Content |
@@ -28,6 +34,8 @@ those of RMT.
 | `specification/rmt-server/CHANGELOG.md` | The versions of that specification |
 | `specification/rmt-cli/rmt-cli.spec.md` | The command line tool: SCC data, mirroring, systems, products and repositories |
 | `specification/rmt-cli/CHANGELOG.md` | The versions of that specification |
+| `LICENSE` | The license notice of RMT 3.2.0, unchanged |
+| `CONTRIBUTORS` | The list of contributors of RMT 3.2.0, unchanged |
 
 Each specification is complete without the other. Both have the same
 record types and the same Configuration type in their TYPES sections. A
