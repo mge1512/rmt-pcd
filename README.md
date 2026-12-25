@@ -38,6 +38,7 @@ This project has the license of RMT 3.2.0, GPL-2.0-or-later. The files
 | `CONTRIBUTORS` | The list of contributors of RMT 3.2.0, unchanged |
 | `files/nginx` | The two configuration files of RMT 3.2.0 for the reverse proxy, unchanged |
 | `files/tools` | The two client scripts of RMT 3.2.0, unchanged |
+| `files/ansible` | The Ansible playbook of RMT 3.2.0 for the setup on SUSE Linux Enterprise 16, unchanged |
 
 The directory `files` has the files that the package takes over from
 RMT 3.2.0 without a change. A translation of the specifications copies
@@ -65,7 +66,7 @@ also moves the Version of the other file.
 - the eight public cloud plug-ins of RMT 3.2.0
 - the program `rmt-data-import`
 - the message catalogs for languages other than English
-- the Ansible playbook and the script for command completion
+- the script for command completion
 
 ## Checks
 

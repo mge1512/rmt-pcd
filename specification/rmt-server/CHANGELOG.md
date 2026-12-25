@@ -1,5 +1,6 @@
 # Changelog of rmt-server.spec.md
 
+- 2026-12-25: Version 4.14.0. DEPLOYMENT takes the Ansible playbook of RMT 3.2.0 over without a change, as a package for SUSE Linux Enterprise 16 and later. The maintainer decided this on 2026-12-25 and changed his answer to question 13 for the playbook. The playbook is the setup tool of RMT 3.2.0 on that product, and it writes the HTTPS file of the reverse proxy. A table has the 17 files with their SHA-256 checksums. The open point about the HTTPS file is closed.
 - 2026-12-25: Version 4.13.0. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.12.0. DEPLOYMENT lists four files that the package takes over from RMT 3.2.0 without a change: the two nginx files and the two client scripts. The maintainer decided this (question 13 of the interview, and the answer "A" of 2026-12-25 on the place). The files are in the directory files of the repository, and the table has the path, the mode and the SHA-256 checksum of each. One point is open: the source of the HTTPS file on SUSE Linux Enterprise 16.
 - 2026-12-25: Version 4.11.0. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.

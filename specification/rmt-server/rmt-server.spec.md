@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.13.0
+Version:      4.14.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -3953,12 +3953,51 @@ configuration files. An update does not replace a file that the
 administrator changed. The two files in `tools` are the scripts that a
 client downloads from this RMT to register.
 
-Open in this Version [?]: on SUSE Linux Enterprise 16, the package of
-RMT 3.2.0 does not install `rmt-server-https.conf`. Its Ansible playbook
-writes the file together with the certificates, because the reverse
-proxy does not start without the certificate files. This specification
-does not cover the playbook. Where the file comes from on that product
-is not decided.
+On SUSE Linux Enterprise 16 and later, the package does not install
+`rmt-server-https.conf`, as in RMT 3.2.0. The reverse proxy does not
+start without the certificate files. The Ansible playbook below writes
+the HTTPS file together with the certificates.
+
+The Ansible playbook of RMT 3.2.0 is taken over without a change. It is
+in the directory `files/ansible`. A package of its own installs it, on
+SUSE Linux Enterprise 16 and later only, as in RMT 3.2.0. The package
+has the name `ansible-rmt-server`. It requires the package of the
+server, Ansible in version 11 or later, and the Python library for
+MySQL that the playbook uses. Every file has the mode 0644:
+
+| File in `files/ansible` | Path on the host | SHA-256 checksum |
+|---|---|---|
+| ansible.cfg | /usr/share/ansible/rmt/ansible.cfg | 4a3ea6d94d82c09c35707c0ff3ca8228938f7c06eac7f4b63dab6a84cfa08799 |
+| group_vars/all.yml | /usr/share/ansible/rmt/group_vars/all.yml | e5a1b1c66394d8fb242cbd9f3145e27b8cb5e817c6008b41f41049d91685dbdc |
+| group_vars/all.yml.example | /usr/share/ansible/rmt/group_vars/all.yml.example | 66b8cc485064812f2c31d9093fc61e23ea574557bfaac3b0302f12e68b653444 |
+| requirements.yml | /usr/share/ansible/rmt/requirements.yml | 10a5a0baac4bf68df760bca0f316e8ba4109d489851972d09e7c757b0eea0249 |
+| roles/rmt/defaults/main.yml | /usr/share/ansible/rmt/roles/rmt/defaults/main.yml | a4aac48309093827140bf94b2025fdf161fe856769e3b3f59853fc956f8fbf0b |
+| roles/rmt/files/rmt_host_http_ssl.conf | /usr/share/ansible/rmt/roles/rmt/files/rmt_host_http_ssl.conf | 7382a9392361fe2938514a85ae3a2b1af1b99d45bf8c6d7eb26b3aa546d0abf4 |
+| roles/rmt/files/rmt_host_plain_text.conf | /usr/share/ansible/rmt/roles/rmt/files/rmt_host_plain_text.conf | fa815008fb4fe93ec39bfe6068db6fddacc5d15238e2b2206e8e754e60b48cab |
+| roles/rmt/files/rmt_upstreams.conf | /usr/share/ansible/rmt/roles/rmt/files/rmt_upstreams.conf | e1c681b6d661194e974d907eb648ca3e5caa3e4aeeb9d1a418dceb584feaa752 |
+| roles/rmt/handlers/main.yml | /usr/share/ansible/rmt/roles/rmt/handlers/main.yml | 03ba96cfb424c3cfe43a94a3067b3293a2293f4a4c5a361f25630f64e241d818 |
+| roles/rmt/meta/main.yml | /usr/share/ansible/rmt/roles/rmt/meta/main.yml | 5e35e323ef7930708ee780a87996aba6a91025051710f0efab58d1752d56b51e |
+| roles/rmt/tasks/db_setup.yml | /usr/share/ansible/rmt/roles/rmt/tasks/db_setup.yml | fc40b3cda6d65948db2dcd29c512ae3d1a72dedfeb8876b7c094d57d73c41ddd |
+| roles/rmt/tasks/main.yml | /usr/share/ansible/rmt/roles/rmt/tasks/main.yml | f92f0c4b375c18e7f86ac61e1ee7f77df5f65a699d184e1866d908fe4bca5d62 |
+| roles/rmt/tasks/ssl_setup.yml | /usr/share/ansible/rmt/roles/rmt/tasks/ssl_setup.yml | 16b8da198638b92c10a7a042f5252e97b2b886132f902ed2b5d6443b4b10dbe0 |
+| roles/rmt/templates/rmt.conf.j2 | /usr/share/ansible/rmt/roles/rmt/templates/rmt.conf.j2 | 13f219cddbe00b2ce282fa4db0dfa9e5ea9f13514f6e5773bce6b9bcf2ad7ab9 |
+| site.yml | /usr/share/ansible/rmt/site.yml | 673e4422041284f4a49ff9a698a44bca65b096683f39bbfed4599fec1e26f387 |
+| tests/test_playbook.yml | /usr/share/ansible/rmt/tests/test_playbook.yml | 2c137addf634661304c3b43be29fb49be45f9a482a96225cb07bb112821e9360 |
+| .ansible-lint | not installed, as in RMT 3.2.0 | 4302edb0de5f17d5fc76414af59dd202bca8f82bd0facf0aa72cb73874f11a0b |
+
+The playbook sets up RMT on one host. It installs the packages
+`rmt-server`, `mariadb`, `nginx` and `python3-PyMySQL`. It starts
+MariaDB, creates the database and its user, and writes `/etc/rmt.conf`.
+It creates the certificates and writes three nginx files of its own.
+Then it starts `rmt-server-migration.service`, the reverse proxy,
+`rmt-server.service` and the four timers. It sets up MariaDB only.
+
+The playbook depends on names that this specification and the
+specification of rmt-cli keep: the unit names, the paths and the keys
+of `/etc/rmt.conf`. It also installs a package with the name
+`rmt-server`. In RMT 3.2.0 that package has the server and rmt-cli. So
+the package with this name installs both programs, or it requires the
+package of rmt-cli.
 
 Output streams:
 
@@ -3991,6 +4030,5 @@ Declarations for the deployment template backend-service:
 This specification does not cover these parts of the package of RMT
 3.2.0:
 
-- the Ansible playbook
 - the registration file for the Service Location Protocol
 - the plug-in for supportconfig
