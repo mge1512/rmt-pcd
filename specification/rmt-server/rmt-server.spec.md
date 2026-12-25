@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      3.2.0
+Version:      3.3.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -17,8 +17,9 @@ packages from the mirror of RMT.
 
 rmt-server answers the HTTP requests of the client systems. The clients
 are registration tools such as SUSEConnect, installers, and the package
-manager zypper. The server reads and writes one database. The command
-line tool rmt-cli works with the same database: it gets the products,
+manager zypper. The server reads and writes one database. The database
+is a MariaDB, a PostgreSQL or an SQLite 3 database. The command line
+tool rmt-cli works with the same database: it gets the products,
 repositories and subscriptions from SCC, and it mirrors the repositories.
 rmt-cli has its own specification, `rmt-cli.spec.md`. The server itself
 sends no request to SCC and to no other host.
@@ -71,6 +72,10 @@ This specification differs from RMT 3.2.0 in these points:
 6. The message for extensions that cannot be migrated separates its
    commands with a line break. RMT 3.2.0 writes the two characters `\n`
    there.
+7. The database can be a MariaDB, a PostgreSQL or an SQLite 3 database
+   (see INTERFACES). RMT 3.2.0 supports MariaDB. Its use with another
+   adapter is an experiment, and its units need the unit of the MariaDB
+   server.
 
 ## TYPES
 
@@ -276,14 +281,18 @@ DownloadedFile := {
 // Table downloaded_files. rmt-cli records the package files that it
 // mirrored, so that it can find a file with the same checksum again.
 
+DatabaseAdapter := mysql2 | postgresql | sqlite3
+// The engine of the database. mysql2 is MariaDB, postgresql is PostgreSQL
+// and sqlite3 is SQLite 3.
+
 DatabaseSettings := {
-  adapter:  string,                   // default "mysql2"
-  host:     string,                   // default "localhost"
-  database: string,                   // the name of the database
-  username: string,
-  password: string or none,
-  encoding: string,                   // default "utf8"
-  timeout:  integer,                  // default 5000
+  adapter:  DatabaseAdapter,          // default mysql2
+  host:     string,                   // default "localhost"; not used with sqlite3
+  database: string,                   // the name of the database; with sqlite3 the absolute path of the database file
+  username: string or none,           // not used with sqlite3
+  password: string or none,           // not used with sqlite3
+  encoding: string,                   // default "utf8"; not used with sqlite3
+  timeout:  integer,                  // default 5000; with sqlite3 the milliseconds that a write waits for another writer
   pool:     integer                   // default 5; most connections that one process opens
 }
 
@@ -508,9 +517,9 @@ Terms that the behaviors use:
 
 ```
 Database {
-  // The database that Configuration.database names: one database on a
-  // MariaDB server, reached with the MySQL protocol. It has the tables of
-  // TYPES, with their unique keys.
+  // The database that Configuration.database names. Its engine is
+  // MariaDB, PostgreSQL or SQLite 3. It has the tables of TYPES, with
+  // their unique keys.
   required-methods:
     Read(table, condition) -> rows | DatabaseFailure
     Write(table, change) -> none | UniqueViolation | DatabaseFailure
@@ -520,24 +529,62 @@ Database {
         Inside a transaction. No other transaction changes or deletes the
         row before this transaction ends.
     CreateDatabase() -> none | DatabaseFailure
+        MariaDB and PostgreSQL: creates the database on the server.
+        SQLite 3: creates the database file.
     SchemaVersion() -> text | none | DatabaseFailure
 
   implementations-required:
-    production:  a MariaDB server
-    test-double: a database with the same tables that a test creates
-                 empty and removes afterwards
+    production:  one of three engines, by Configuration.database.adapter:
+                 a MariaDB server, a PostgreSQL server, or an SQLite 3
+                 database file
+    test-double: a database of each of the three engines, with the same
+                 tables, that a test creates empty and removes afterwards
 }
 ```
 
-How the database compares text. The tables of RMT 3.2.0 use collations
-that compare text without regard to the case of letters. A lookup by a
-text value therefore finds a row whose value differs only in case. This
-applies to every lookup in this specification. The lookups are by login
-and password, by system token, by registration code, by product
-identifier, and by profile type and identifier. A unique key rejects two values that differ only in
-case.
+The engines. `database.adapter` of the Configuration selects one of
+three engines:
 
-The database deletes dependent rows itself:
+| adapter | Engine | The database | Settings of `database` in use |
+|---|---|---|---|
+| `mysql2` | MariaDB | a database on a MariaDB server, reached with the MySQL protocol | host, database, username, password, encoding, pool |
+| `postgresql` | PostgreSQL | a database on a PostgreSQL server | host, database, username, password, encoding, pool |
+| `sqlite3` | SQLite 3 | one file on the host of RMT. `database.database` is its absolute path. | database, timeout, pool |
+
+Every behavior of this specification has the same result with each
+engine. The engines do not agree by themselves in the points below.
+The server makes sure that these rules apply with each engine:
+
+1. Text comparison. Every comparison of text in the database ignores
+   the case of the letters A to Z. This applies to a lookup by a text
+   value, to a unique key, to a test for "contains" or "starts with",
+   and to an ordering. The lookups of this specification are by login
+   and password, by system token, by registration code, by product
+   identifier, and by profile type and identifier. MariaDB does this
+   with the collations of the tables of RMT 3.2.0. How other letters
+   compare, and how spaces at the end of a text compare, is not
+   defined.
+2. Ordering. An ordering by a column puts the rows without a value
+   first.
+3. Timestamps. The database keeps a Timestamp in UTC, with whole
+   seconds. The fraction of a second is cut off.
+4. New ids. A row that is created without an id gets an id that is
+   higher than every id of its table. This also applies after rows
+   were created with given ids.
+5. JSON. The database rejects a value of `system_information` that is
+   not JSON text.
+6. Unique keys. A Write that breaks a unique key gives UniqueViolation,
+   and the transaction around it goes on.
+7. One writer with SQLite 3. A transaction that writes waits for
+   another writer, also for one in another process. After
+   `database.timeout` milliseconds it ends with a DatabaseFailure. A
+   read does not wait for a writer. rmt-server and rmt-cli therefore
+   work on one database file at the same time.
+8. Row locks. LockRow keeps other writers away from the row until the
+   transaction ends. With SQLite 3 it keeps them away from the whole
+   database.
+
+The database deletes dependent rows itself, with each engine:
 
 | When this row is deleted | The database also deletes |
 |---|---|
@@ -546,6 +593,17 @@ The database deletes dependent rows itself:
 | a Repository | its RepositoryService rows |
 | a Product | the ProductExtension rows that have it as product or as extension, and the ProductPredecessor rows that have it as the newer product |
 | a Subscription | its SubscriptionProductClass rows |
+
+rmt-server and rmt-cli must use the same engine and the same database.
+With SQLite 3 they run on the same host, and the database file is on a
+local file system.
+
+Open in this Version [?]: four points are not decided. The oldest
+version of each engine that must work is not given. The file
+`<database file>.lock` for the command lock of rmt-cli with SQLite 3 is
+a proposal. The Configuration has no setting for the port of a database
+server, so each server is reached at its standard port. This Version
+does not move the data of an existing database to another engine.
 
 ```
 Clock {
@@ -1461,28 +1519,36 @@ exit code: 0 when the database has the tables of this Version
 ```
 
 PRECONDITIONS:
-- the user of Configuration.database can create the database, or the
-  database exists and the user can create tables in it
+- MariaDB and PostgreSQL: the user of Configuration.database can create
+  the database, or the database exists and the user can create tables
+  in it
+- SQLite 3: the directory of the database file exists, and the user of
+  the process can write to it
 
 STEPS:
 1. Run load-configuration; on failure → bad_configuration.
-2. Connect to the database server; on failure → database_unreachable.
+2. With MariaDB and PostgreSQL, connect to the database server; on
+   failure → database_unreachable.
 3. If the database does not exist, CreateDatabase(); on failure →
-   database_unreachable.
+   database_unreachable. With SQLite 3 the database is the database
+   file, and the new file gets the mode 0640.
 4. Read SchemaVersion(). It is the highest value of the column `version`
    in the table `schema_migrations`.
    a. Without that table, or without a row in it: create every table of
       TYPES with its unique keys, and the table `schema_migrations` with
-      the one row `20261215164012`. The text columns get a collation
-      that ignores the case of letters. The column system_information
-      gets a check that accepts JSON text only.
+      the one row `20261215164012`. The tables are made so that the
+      rules of INTERFACES for the engines apply.
    b. With the value `20261215164012`: change nothing.
    c. With any other value → unsupported_schema.
 5. End with the exit code 0.
 
+The schema version and the names of the tables and columns are the same
+with each engine.
+
 POSTCONDITIONS:
 - a second run changes nothing
 - the command deletes no row and no table
+- with SQLite 3, the database file belongs to the user of the process
 
 ERRORS:
 - bad_configuration: exit code 2
@@ -1493,9 +1559,10 @@ ERRORS:
   on standard error
 
 Open in this Version [?]: RMT 3.2.0 updates a database of every older
-RMT, in 41 steps. This Version takes over a database of RMT 3.2.0 only. A
-database that this command creates has one row in `schema_migrations`, so
-RMT 3.2.0 does not accept it as complete.
+RMT, in 41 steps. This Version takes over a database of RMT 3.2.0 only,
+which is a MariaDB database. A database that this command creates has
+one row in `schema_migrations`, so RMT 3.2.0 does not accept it as
+complete.
 
 ## BEHAVIOR: cleanup-uptime-tracking
 Constraint: required
@@ -1593,9 +1660,13 @@ STEPS:
    absent, or that has no value, gets its default. Other keys are
    ignored.
 4. If the file has no key `database` → no_database.
-5. web_server.min_threads, max_threads and workers: a value that is not
+5. If `database.adapter` is not `mysql2`, `postgresql` or `sqlite3` →
+   unknown_adapter.
+6. With `sqlite3`, if `database.database` is not an absolute path →
+   bad_database_path.
+7. web_server.min_threads, max_threads and workers: a value that is not
    an integer of 1 or more is replaced by the default.
-6. connect_api.disable_system_tokens and scc.metrics.enabled are false
+8. connect_api.disable_system_tokens and scc.metrics.enabled are false
    for the YAML value false and without a value. Every other value
    counts as true.
 
@@ -1608,6 +1679,8 @@ ERRORS:
 - unreadable: `Cannot read the configuration file <path>.`
 - malformed: `The configuration file <path> is not a YAML mapping.`
 - no_database: `Error loading database config. Please make sure that <path> is readable by the rmt process and has your database configured.`
+- unknown_adapter: `Unknown database adapter <value>. Use mysql2, postgresql or sqlite3.`
+- bad_database_path: `The database file <value> is not an absolute path.`
 
 The server uses these parts of the Configuration: `database`,
 `scc.metrics`, `mirroring.redirect_repo_hosts`, `log_level.rails`,
@@ -2277,8 +2350,9 @@ ERRORS:
 - The clients reach the server through the reverse proxy, with TLS. The
   credentials of a system and the registration codes are sent with every
   request.
-- The clocks of the server and of the database server show the same
-  time.
+- With MariaDB and PostgreSQL, the clocks of the server and of the
+  database server show the same time.
+- rmt-cli uses the same engine and the same database as the server.
 
 ## POSTCONDITIONS
 
@@ -2291,7 +2365,8 @@ ERRORS:
 - The server changes the tables systems, activations, profiles,
   system_profiles, system_uptimes and deregistered_systems. It only reads
   all other tables.
-- The server changes no file.
+- The server changes no file. The one exception is the database file
+  with SQLite 3, with the files that the engine keeps beside it.
 
 ## INVARIANTS
 
@@ -2319,6 +2394,10 @@ ERRORS:
 - [implementation] the server keeps no data of a request after its answer, other than what it wrote to the database and to the metrics
 
 ## EXAMPLES
+
+Every example applies to each of the three engines. "The database is
+not available" means that the database server is stopped. With SQLite 3
+it means that the database file cannot be opened.
 
 The examples use a test database with the rows below, unless an example
 says otherwise. Every example starts from these rows. The base address of
@@ -2397,6 +2476,19 @@ THEN:
   password has 16 hexadecimal digits
   a System with this login exists, with the hostname `host3`, the
   system_information `{"cpus":4,"arch":"x86_64"}` and no Activation
+
+### EXAMPLE: announce_keeps_whole_seconds (of: announce-system)
+GIVEN:
+  the test database, on each of the three engines
+WHEN:
+  a client sends `POST /connect/subscriptions/systems` with the body
+  `{"hostname":"host4"}` at a time that has half a second
+THEN:
+  the status is 201
+  `GET /connect/systems/activations` with the new credentials has the
+  status 200
+  the registered_at and the last_seen_at of the new System have no
+  fraction of a second
 
 ### EXAMPLE: announce_without_hwinfo (of: announce-system)
 GIVEN:
@@ -2984,7 +3076,7 @@ THEN:
 
 ### EXAMPLE: health_check (of: health-status)
 GIVEN:
-  the server runs and the database server is stopped
+  the server runs and the database is not available
 WHEN:
   a client sends `GET /api/health/status`
 THEN:
@@ -3013,6 +3105,16 @@ WHEN:
   a client sends `GET /metrics` to the server
 THEN:
   the status is 404, the error not_found
+
+### EXAMPLE: credentials_in_other_case (of: authenticate-system)
+GIVEN:
+  the test database, on each of the three engines
+WHEN:
+  a client sends `GET /connect/systems/activations` with the login
+  `scc_S1` and the password `PW1`
+THEN:
+  the status is 200
+  the body lists the activations of S1
 
 ### EXAMPLE: clone_gets_own_system (of: authenticate-system)
 GIVEN:
@@ -3101,7 +3203,8 @@ WHEN:
   the command `rmt-server config=/tmp/rmt.conf listen=127.0.0.1:4224`
   runs
 THEN:
-  the first log line is `<6>INFO: RMT version 3.2.0`
+  the first log line is `<6>INFO: RMT version ` followed by the Version
+  of this specification
   `GET http://127.0.0.1:4224/api/health/status` has the status 200
 WHEN:
   the process gets the signal SIGTERM
@@ -3126,6 +3229,26 @@ THEN:
   exit_code = 2
   stderr contains `Cannot read the configuration file /tmp/none.conf.`
 
+### EXAMPLE: configuration_unknown_adapter (of: load-configuration)
+GIVEN:
+  a configuration file `/tmp/rmt.conf` with `adapter: oracle` in the
+  section `database`
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf` runs
+THEN:
+  exit_code = 2
+  stderr contains `Unknown database adapter oracle. Use mysql2, postgresql or sqlite3.`
+
+### EXAMPLE: configuration_sqlite_relative_path (of: load-configuration)
+GIVEN:
+  a configuration file `/tmp/rmt.conf` with `adapter: sqlite3` and
+  `database: rmt.sqlite3`
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf` runs
+THEN:
+  exit_code = 2
+  stderr contains `The database file rmt.sqlite3 is not an absolute path.`
+
 ### EXAMPLE: configuration_defaults (of: load-configuration)
 GIVEN:
   a configuration file with the one section `database`, with database
@@ -3141,6 +3264,46 @@ WHEN:
   the server reads a file with the text `- a` as its content
 THEN:
   the result is the error malformed
+
+### EXAMPLE: database_setup_postgresql (of: database-setup)
+GIVEN:
+  a PostgreSQL server without the database `rmt`, and a configuration
+  file with `adapter: postgresql` that names it
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the database `rmt` exists with every table of TYPES
+  the table schema_migrations has the one row `20261215164012`
+WHEN:
+  the command runs again
+THEN:
+  exit_code = 0
+  the database is not changed
+
+### EXAMPLE: database_setup_sqlite (of: database-setup)
+GIVEN:
+  the directory `/tmp/t` exists and is empty
+  a configuration file with `adapter: sqlite3` and
+  `database: /tmp/t/rmt.sqlite3`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the file `/tmp/t/rmt.sqlite3` exists with the mode 0640
+  the database has every table of TYPES
+  the table schema_migrations has the one row `20261215164012`
+
+### EXAMPLE: database_setup_sqlite_without_directory (of: database-setup)
+GIVEN:
+  the directory `/tmp/none` does not exist
+  a configuration file with `adapter: sqlite3` and
+  `database: /tmp/none/rmt.sqlite3`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 1
+  stderr contains one line with the message of the database
 
 ### EXAMPLE: database_setup_on_empty_server (of: database-setup)
 GIVEN:
@@ -3181,7 +3344,7 @@ THEN:
 
 ### EXAMPLE: uptime_cleanup_without_database (of: cleanup-uptime-tracking)
 GIVEN:
-  the database server is stopped
+  the database is not available
 WHEN:
   the command `rmt-server cleanup-uptime-tracking` runs
 THEN:
@@ -3203,7 +3366,7 @@ THEN:
 
 ### EXAMPLE: profile_cleanup_without_database (of: cleanup-profiles)
 GIVEN:
-  the database server is stopped
+  the database is not available
 WHEN:
   the command `rmt-server cleanup-profiles` runs
 THEN:
@@ -3220,13 +3383,22 @@ THEN:
 
 ## DEPENDENCIES
 
-The server needs one service at run time: a MariaDB server with the
-database of the Configuration. The package of RMT 3.2.0 recommends the
-packages `mariadb` and `nginx`.
+The server needs one database at run time, by `database.adapter` of the
+Configuration:
 
-This specification names no library. The server needs a driver for the
-MySQL protocol, a YAML parser for the configuration file, and JSON and
-XML output. The hints for the target language select them. HTTP, JSON
+| Engine | What the server needs |
+|---|---|
+| MariaDB | a MariaDB server with the database of the Configuration |
+| PostgreSQL | a PostgreSQL server with the database of the Configuration |
+| SQLite 3 | no service. The database is a file that the server reads and writes itself. |
+
+The package of RMT 3.2.0 recommends the packages `mariadb` and `nginx`.
+The package of this server recommends the reverse proxy. It requires no
+database server. The administrator selects the database engine.
+
+This specification names no library. The server needs a driver for each
+of the three engines, a YAML parser for the configuration file, and JSON
+and XML output. The hints for the target language select them. HTTP, JSON
 and the random source come from the standard library of the language
 where it has them.
 
@@ -3314,6 +3486,29 @@ web_server:
   workers: 2
 ```
 
+The section `database` for PostgreSQL:
+
+```yaml
+database:
+  adapter: postgresql
+  host: localhost
+  database: rmt
+  username: rmt
+  password:
+  encoding: utf8
+  pool: 5
+```
+
+The section `database` for SQLite 3:
+
+```yaml
+database:
+  adapter: sqlite3
+  database: /var/lib/rmt/rmt.sqlite3
+  timeout: 5000
+  pool: 5
+```
+
 Service units. The names are those of RMT 3.2.0, because administrators,
 documentation and rmt-cli use them:
 
@@ -3321,9 +3516,16 @@ documentation and rmt-cli use them:
 |---|---|---|
 | rmt-server.service | `rmt-server` | The server. It needs rmt-server-migration.service and starts after it. It wants the unit of the reverse proxy. The service manager starts it again when it ends. |
 | rmt-server-migration.service | `rmt-server database-setup` | Runs once before every start of the server |
-| rmt-server.target | none | Groups the database server, rmt-server-migration.service and rmt-server.service |
+| rmt-server.target | none | Groups rmt-server-migration.service and rmt-server.service |
 | rmt-uptime-cleanup.service | `rmt-server cleanup-uptime-tracking` | Started by its timer |
 | rmt-uptime-cleanup.timer | none | Once a week, with a random delay of up to 24 hours |
+
+The units of RMT 3.2.0 require the unit `mysql.service`. The units of
+this server require no unit of a database server. The administrator
+selects the database engine in the configuration file.
+`rmt-server-migration.service` starts after
+`mariadb.service`, `mysql.service` and `postgresql.service` when the
+host has one of them.
 
 `cleanup-profiles` has no unit. An administrator runs it when needed.
 The units that run rmt-cli are in the specification of rmt-cli.
@@ -3354,6 +3556,7 @@ Directories:
 | /usr/share/rmt/public | root | The PublicDirectory. `repo` and `suma` in it are links to the two directories below. `tools` has the client scripts. |
 | /var/lib/rmt/public/repo | _rmt, group nginx | The mirror directory. rmt-cli writes it. |
 | /var/lib/rmt/public/suma | _rmt, group nginx | The product tree for SUSE Manager. rmt-cli writes it. |
+| /var/lib/rmt | _rmt | With SQLite 3, a place for the database file, for example `/var/lib/rmt/rmt.sqlite3`. The units permit the server to write there. |
 | /etc/rmt/ssl | _rmt, group nginx | The certificates of the reverse proxy: `rmt-ca.crt`, `rmt-server.crt`, `rmt-server.key` |
 
 Network:
@@ -3362,7 +3565,7 @@ Network:
 |---|---|---|
 | 127.0.0.1:4224 | rmt-server | All requests of this specification |
 | port 80 and port 443 | the reverse proxy | What clients connect to |
-| the host and port of the database | the MariaDB server | The server connects to it |
+| the host of the database, port 3306 or 5432 | the MariaDB or PostgreSQL server | The server connects to it. Not with SQLite 3. |
 
 What the reverse proxy does with a request:
 
@@ -3397,9 +3600,9 @@ Declarations for the deployment template backend-service:
 | CONFIG-METHOD, key=value-args | `config=PATH`, `listen=HOST:PORT`, and the four command words of the table above |
 | CONFIG-ENV-VARS | The server reads no environment variable for its behavior |
 | HTTP-ENDPOINTS | 127.0.0.1:4224. The routes are in the table of route-request. An operator who sets `listen` to another address puts a TLS endpoint in front of it. |
-| NETWORK-CALLS | The connection to the database server. The server sends no other request. |
+| NETWORK-CALLS | The connection to the database server, with MariaDB and PostgreSQL. The server sends no other request. |
 | SERVICE-USER | `_rmt`, with the group `nginx`, as RMT 3.2.0 has it |
-| FILE-MODIFICATION | None. The server writes no file. |
+| FILE-MODIFICATION | None, with one exception: the database file with SQLite 3 |
 | SERVICE unit names | `rmt-server.service` and the other units of the table above, in place of the one unit of the template |
 
 This specification does not cover these parts of the package of RMT
