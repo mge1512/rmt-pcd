@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.3.0
+Version:      4.4.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -95,6 +95,7 @@ This specification differs from RMT 3.2.0 in these points:
 | `systems scc-sync`: SCC rejects the systems with a status other than 413 | error line in the log, the run goes on | internal error |
 | `systems list` for a System without a hostname | empty cell | internal error |
 | `--before` of `systems purge` | the form YYYY-MM-DD | every form that the date parser of Ruby accepts |
+| The settings `database.port` and `database.socket` | select the connection to the database server (see INTERFACES) | not read |
 
 ## TYPES
 
@@ -307,6 +308,8 @@ DatabaseAdapter := mysql2 | postgresql | sqlite3
 DatabaseSettings := {
   adapter:  DatabaseAdapter,          // default mysql2
   host:     string,                   // default "localhost"; not used with sqlite3
+  port:     integer or none,          // optional; the TCP port of the database server; not used with sqlite3
+  socket:   string or none,           // optional; with mysql2 the path of the socket file of a server on the same host
   database: string,                   // the name of the database; with sqlite3 the absolute path of the database file
   username: string or none,           // not used with sqlite3
   password: string or none,           // not used with sqlite3
@@ -314,6 +317,8 @@ DatabaseSettings := {
   timeout:  integer,                  // default 5000; with sqlite3 the milliseconds that a write waits for another writer
   pool:     integer                   // default 5; most connections that one process opens
 }
+// INTERFACES says how host, port and socket select the connection to a
+// database server.
 
 MetricsSettings := {
   enabled:  boolean,                  // default false
@@ -603,9 +608,21 @@ three engines:
 
 | adapter | Engine | The database | Settings of `database` in use |
 |---|---|---|---|
-| `mysql2` | MariaDB | a database on a MariaDB server, reached with the MySQL protocol | host, database, username, password, encoding, pool |
-| `postgresql` | PostgreSQL | a database on a PostgreSQL server | host, database, username, password, encoding, pool |
+| `mysql2` | MariaDB | a database on a MariaDB server, reached with the MySQL protocol | host, port, socket, database, username, password, encoding, pool |
+| `postgresql` | PostgreSQL | a database on a PostgreSQL server | host, port, database, username, password, encoding, pool |
 | `sqlite3` | SQLite 3 | one file on the host of RMT. `database.database` is its absolute path. | database, timeout, pool |
+
+`database.host`, `database.port` and `database.socket` select the
+connection to a database server:
+
+| adapter | Settings | The connection |
+|---|---|---|
+| `mysql2` | `host` is `localhost`, and `port` has no value | The socket file of a MariaDB server on the same host. Its path is `socket`. Without `socket` it is `/run/mysql/mysql.sock`. RMT 3.2.0 connects this way. |
+| `mysql2` | every other case | TCP to `host` at `port`. Without `port` it is the port 3306. `socket` is not used. |
+| `postgresql` | `host` starts with `/` | The socket of a PostgreSQL server on the same host. `host` is the directory of the socket file. The name of the file is `.s.PGSQL.` followed by `port`. Without `port` it is `.s.PGSQL.5432`. |
+| `postgresql` | every other case, also with the host `localhost` | TCP to `host` at `port`. Without `port` it is the port 5432. |
+
+RMT 3.2.0 does not read `database.port` and `database.socket`.
 
 Every behavior of this specification has the same result with each
 engine. The engines do not agree by themselves in the points below.
@@ -661,12 +678,9 @@ rmt-server and rmt-cli must use the same engine and the same database.
 With SQLite 3 they run on the same host, and the database file is on a
 local file system.
 
-Open in this Version [?]: four points are not decided. The oldest
-version of each engine that must work is not given. The file
-`<database file>.lock` for the command lock of rmt-cli with SQLite 3 is
-a proposal. The Configuration has no setting for the port of a database
-server, so each server is reached at its standard port. This Version
-does not move the data of an existing database to another engine.
+Open in this Version [?]: two points are not decided. The oldest
+version of each engine that must work is not given. This Version does
+not move the data of an existing database to another engine.
 
 ```
 HttpClient {
@@ -2525,6 +2539,8 @@ path of this specification. These are the paths of the configuration
 file, the credentials file, the mirror directory, the directory `suma`
 and the file `system_uuid`. The variable is for tests only, and it
 changes nothing else. The messages with `/etc/rmt.conf` in their text keep that text.
+The variable does not change the path of a database file or of the
+socket file of a database server.
 
 POSTCONDITIONS:
 - from step 3 on, the process does not run as root
@@ -2574,16 +2590,18 @@ STEPS:
    `mysql2`, `postgresql` or `sqlite3` → unknown_adapter.
 5. With `sqlite3`, if `database.database` is not an absolute path →
    bad_database_path.
-6. `mirroring.mirror_drpm`, `mirror_src`, `revalidate_repodata` and
+6. With `mysql2` and `postgresql`, if `database.port` has a value that
+   is not an integer from 1 to 65535 → bad_database_port.
+7. `mirroring.mirror_drpm`, `mirror_src`, `revalidate_repodata` and
    `verify_checksums` are false for the YAML values false and 0, and
    for the texts `0`, `f`, `F`, `false`, `FALSE`, `off` and `OFF`. Every
    other value is true.
-7. `mirroring.dedup_method` is copy for the value `copy`, and hardlink
+8. `mirroring.dedup_method` is copy for the value `copy`, and hardlink
    for every other value.
-8. `scc.sync_systems` is false for the YAML value false only.
+9. `scc.sync_systems` is false for the YAML value false only.
    `http_client.verbose` is true for the YAML value true only.
-9. `mirroring.redirect_repo_hosts` counts only when it is a list of
-   texts with at least one entry.
+10. `mirroring.redirect_repo_hosts` counts only when it is a list of
+    texts with at least one entry.
 
 rmt-cli uses these parts of the Configuration: `database`, `scc`,
 `mirroring`, `http_client` and `log_level.cli`. The other parts are for
@@ -2598,6 +2616,8 @@ ERRORS:
 - unknown_adapter: `Unknown database adapter <value>. Use mysql2, postgresql or sqlite3.`
   on standard error. Exit code 1.
 - bad_database_path: `The database file <value> is not an absolute path.`
+  on standard error. Exit code 1.
+- bad_database_port: `The database port <value> is not a number from 1 to 65535.`
   on standard error. Exit code 1.
 
 ## BEHAVIOR/INTERNAL: run-locked
@@ -4961,6 +4981,41 @@ WHEN:
 THEN:
   stderr contains `The database file rmt.sqlite3 is not an absolute path.`
   exit_code = 1
+
+### EXAMPLE: configuration_bad_port (of: load-configuration)
+GIVEN:
+  `T/etc/rmt.conf` has `adapter: mysql2` and `port: mysql` in the
+  section `database`
+WHEN:
+  `rmt-cli version`
+THEN:
+  stderr contains `The database port mysql is not a number from 1 to 65535.`
+  exit_code = 1
+  stdout is empty
+
+### EXAMPLE: configuration_mariadb_socket (of: load-configuration)
+GIVEN:
+  a MariaDB server with the test database. It has the socket file
+  `T/run/mysql.sock` and listens on no TCP port.
+  `T/etc/rmt.conf` has `adapter: mysql2`, `host: localhost` and
+  `socket: T/run/mysql.sock`
+WHEN:
+  `rmt-cli repos custom list`
+THEN:
+  exit_code = 0
+  stdout is the table of the example repos_custom_list_table
+
+### EXAMPLE: configuration_postgresql_port (of: load-configuration)
+GIVEN:
+  a PostgreSQL server with the test database. It listens on
+  `127.0.0.1` at the port 5433.
+  `T/etc/rmt.conf` has `adapter: postgresql`, `host: 127.0.0.1` and
+  `port: 5433`
+WHEN:
+  `rmt-cli repos custom list`
+THEN:
+  exit_code = 0
+  stdout is the table of the example repos_custom_list_table
 
 ### EXAMPLE: configuration_not_a_mapping (of: load-configuration)
 GIVEN:

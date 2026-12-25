@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.3.0
+Version:      4.4.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -84,6 +84,10 @@ This specification differs from RMT 3.2.0 in these points:
 9. The server compares the password of a System exactly. RMT 3.2.0
    ignores the case of the letters A to Z in the password, because its
    database compares text that way.
+10. The settings `database.port` and `database.socket` are new (see
+    INTERFACES). RMT 3.2.0 does not read them. It reaches a MariaDB
+    server on `localhost` through the socket file and every other
+    server at the port 3306.
 
 ## TYPES
 
@@ -296,6 +300,8 @@ DatabaseAdapter := mysql2 | postgresql | sqlite3
 DatabaseSettings := {
   adapter:  DatabaseAdapter,          // default mysql2
   host:     string,                   // default "localhost"; not used with sqlite3
+  port:     integer or none,          // optional; the TCP port of the database server; not used with sqlite3
+  socket:   string or none,           // optional; with mysql2 the path of the socket file of a server on the same host
   database: string,                   // the name of the database; with sqlite3 the absolute path of the database file
   username: string or none,           // not used with sqlite3
   password: string or none,           // not used with sqlite3
@@ -303,6 +309,8 @@ DatabaseSettings := {
   timeout:  integer,                  // default 5000; with sqlite3 the milliseconds that a write waits for another writer
   pool:     integer                   // default 5; most connections that one process opens
 }
+// INTERFACES says how host, port and socket select the connection to a
+// database server.
 
 MetricsSettings := {
   enabled:  boolean,                  // default false
@@ -555,9 +563,21 @@ three engines:
 
 | adapter | Engine | The database | Settings of `database` in use |
 |---|---|---|---|
-| `mysql2` | MariaDB | a database on a MariaDB server, reached with the MySQL protocol | host, database, username, password, encoding, pool |
-| `postgresql` | PostgreSQL | a database on a PostgreSQL server | host, database, username, password, encoding, pool |
+| `mysql2` | MariaDB | a database on a MariaDB server, reached with the MySQL protocol | host, port, socket, database, username, password, encoding, pool |
+| `postgresql` | PostgreSQL | a database on a PostgreSQL server | host, port, database, username, password, encoding, pool |
 | `sqlite3` | SQLite 3 | one file on the host of RMT. `database.database` is its absolute path. | database, timeout, pool |
+
+`database.host`, `database.port` and `database.socket` select the
+connection to a database server:
+
+| adapter | Settings | The connection |
+|---|---|---|
+| `mysql2` | `host` is `localhost`, and `port` has no value | The socket file of a MariaDB server on the same host. Its path is `socket`. Without `socket` it is `/run/mysql/mysql.sock`. RMT 3.2.0 connects this way. |
+| `mysql2` | every other case | TCP to `host` at `port`. Without `port` it is the port 3306. `socket` is not used. |
+| `postgresql` | `host` starts with `/` | The socket of a PostgreSQL server on the same host. `host` is the directory of the socket file. The name of the file is `.s.PGSQL.` followed by `port`. Without `port` it is `.s.PGSQL.5432`. |
+| `postgresql` | every other case, also with the host `localhost` | TCP to `host` at `port`. Without `port` it is the port 5432. |
+
+RMT 3.2.0 does not read `database.port` and `database.socket`.
 
 Every behavior of this specification has the same result with each
 engine. The engines do not agree by themselves in the points below.
@@ -610,12 +630,9 @@ rmt-server and rmt-cli must use the same engine and the same database.
 With SQLite 3 they run on the same host, and the database file is on a
 local file system.
 
-Open in this Version [?]: four points are not decided. The oldest
-version of each engine that must work is not given. The file
-`<database file>.lock` for the command lock of rmt-cli with SQLite 3 is
-a proposal. The Configuration has no setting for the port of a database
-server, so each server is reached at its standard port. This Version
-does not move the data of an existing database to another engine.
+Open in this Version [?]: two points are not decided. The oldest
+version of each engine that must work is not given. This Version does
+not move the data of an existing database to another engine.
 
 ```
 Clock {
@@ -1688,9 +1705,11 @@ STEPS:
    unknown_adapter.
 6. With `sqlite3`, if `database.database` is not an absolute path →
    bad_database_path.
-7. web_server.min_threads, max_threads and workers: a value that is not
+7. With `mysql2` and `postgresql`, if `database.port` has a value that
+   is not an integer from 1 to 65535 → bad_database_port.
+8. web_server.min_threads, max_threads and workers: a value that is not
    an integer of 1 or more is replaced by the default.
-8. connect_api.disable_system_tokens and scc.metrics.enabled are false
+9. connect_api.disable_system_tokens and scc.metrics.enabled are false
    for the YAML value false and without a value. Every other value
    counts as true.
 
@@ -1705,6 +1724,7 @@ ERRORS:
 - no_database: `Error loading database config. Please make sure that <path> is readable by the rmt process and has your database configured.`
 - unknown_adapter: `Unknown database adapter <value>. Use mysql2, postgresql or sqlite3.`
 - bad_database_path: `The database file <value> is not an absolute path.`
+- bad_database_port: `The database port <value> is not a number from 1 to 65535.`
 
 The server uses these parts of the Configuration: `database`,
 `scc.metrics`, `mirroring.redirect_repo_hosts`, `log_level.rails`,
@@ -3323,6 +3343,16 @@ THEN:
   exit_code = 2
   stderr contains `The database file rmt.sqlite3 is not an absolute path.`
 
+### EXAMPLE: configuration_bad_port (of: load-configuration)
+GIVEN:
+  a configuration file `/tmp/rmt.conf` with `adapter: postgresql` and
+  `port: 70000` in the section `database`
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf` runs
+THEN:
+  exit_code = 2
+  stderr contains `The database port 70000 is not a number from 1 to 65535.`
+
 ### EXAMPLE: configuration_defaults (of: load-configuration)
 GIVEN:
   a configuration file with the one section `database`, with database
@@ -3332,12 +3362,50 @@ WHEN:
 THEN:
   database.host is `localhost`, database.adapter is `mysql2` and
   database.pool is 5
+  database.port and database.socket have no value
   web_server.workers is 2, and system tokens are in use
   metrics are not enabled
 WHEN:
   the server reads a file with the text `- a` as its content
 THEN:
   the result is the error malformed
+
+### EXAMPLE: database_setup_mariadb_socket (of: database-setup)
+GIVEN:
+  a MariaDB server without the database `rmt`. It has the socket file
+  `/tmp/rmt-test/mysql.sock` and listens on no TCP port.
+  a configuration file with `adapter: mysql2`, `host: localhost` and
+  `socket: /tmp/rmt-test/mysql.sock`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the database `rmt` exists on that server
+
+### EXAMPLE: database_setup_mariadb_localhost_with_port (of: database-setup)
+GIVEN:
+  a MariaDB server without the database `rmt`. It listens on
+  `127.0.0.1` at the port 3307. The file `/run/mysql/mysql.sock` does
+  not exist.
+  a configuration file with `adapter: mysql2`, `host: localhost` and
+  `port: 3307`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the database `rmt` exists on that server
+
+### EXAMPLE: database_setup_postgresql_socket (of: database-setup)
+GIVEN:
+  a PostgreSQL server without the database `rmt`. It has the socket
+  file `/tmp/rmt-test/.s.PGSQL.5433` and listens on no TCP port.
+  a configuration file with `adapter: postgresql`,
+  `host: /tmp/rmt-test` and `port: 5433`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the database `rmt` exists on that server
 
 ### EXAMPLE: database_setup_postgresql (of: database-setup)
 GIVEN:
@@ -3583,6 +3651,23 @@ database:
   pool: 5
 ```
 
+The keys `port` and `socket` of the section `database` are optional.
+The file does not have them after installation. INTERFACES says how
+they select the connection. The section `database` for a MariaDB server
+on another host, at the port 3307:
+
+```yaml
+database:
+  adapter: mysql2
+  host: db.example.com
+  port: 3307
+  database: rmt
+  username: rmt
+  password:
+  encoding: utf8
+  pool: 5
+```
+
 Service units. The names are those of RMT 3.2.0, because administrators,
 documentation and rmt-cli use them:
 
@@ -3650,7 +3735,7 @@ Network:
 |---|---|---|
 | 127.0.0.1:4224 | rmt-server | All requests of this specification |
 | port 80 and port 443 | the reverse proxy | What clients connect to |
-| the host of the database, port 3306 or 5432 | the MariaDB or PostgreSQL server | The server connects to it. Not with SQLite 3. |
+| the host of the database, at `database.port`, or at the port 3306 or 5432 without that setting. For a server on the same host it can be a socket file (see INTERFACES). | the MariaDB or PostgreSQL server | The server connects to it. Not with SQLite 3. |
 
 What the reverse proxy does with a request:
 
