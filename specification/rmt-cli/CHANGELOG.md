@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.1.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.0.1. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.0.0. The maintainer set the Version to 4.0.0. Only the META field Version changed, and the content is that of Version 3.3.0.
 - 2026-12-25: Version 3.3.0. The INTERFACE Database has three engines now: MariaDB, PostgreSQL and SQLite 3, selected with `database.adapter`. The purpose is that RMT can run with PostgreSQL or SQLite 3 in place of MariaDB. INTERFACES states the rules that apply with each engine, the command lock of each engine, and the new kind CannotOpen of DatabaseFailure. As a consequence the TYPE DatabaseAdapter is new, the TYPE DatabaseSettings changed, and these BEHAVIORs were touched: load-configuration (errors unknown_adapter and bad_database_path), run-locked (the lock of each engine) and report-failure (the message for CannotOpen). The examples do not name the number of the Version any more, and PRECONDITIONS, POSTCONDITIONS, DEPENDENCIES and DEPLOYMENT follow the change.

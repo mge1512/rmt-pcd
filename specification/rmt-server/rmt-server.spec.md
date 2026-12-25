@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.0.1
+Version:      4.1.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -76,6 +76,9 @@ This specification differs from RMT 3.2.0 in these points:
    (see INTERFACES). RMT 3.2.0 supports MariaDB. Its use with another
    adapter is an experiment, and its units need the unit of the MariaDB
    server.
+8. The server does not export metrics. The behavior export-metrics is a
+   TODO for a later Version. RMT 3.2.0 exports metrics when
+   `scc.metrics.enabled` is true.
 
 ## TYPES
 
@@ -1419,6 +1422,12 @@ Constraint: supported
 Metrics of the server in the Prometheus text format. The server has them
 only when Configuration.scc.metrics.enabled is true.
 
+TODO for a later Version: the maintainer moved this behavior to a later
+Version. A translation leaves it out until this note is removed. Until
+then the server reads Configuration.scc.metrics and does nothing with
+it. It keeps no metrics and has no metrics address, also when
+metrics.enabled is true.
+
 INPUTS:
 ```
 none
@@ -1448,9 +1457,10 @@ POSTCONDITIONS:
 ERRORS:
 - not_found: status 404
 
-Open in this Version [?]: the source does not state the metrics address,
-the other metrics, and the use of metrics.job_name. They come from the
-defaults of the metrics library that RMT 3.2.0 uses.
+Not decided [?]: the metrics address, the metrics other than
+`rails_started_requests_total`, and the use of metrics.job_name. RMT
+3.2.0 takes them from the defaults of its metrics library. The
+maintainer decides these points when the behavior comes back.
 
 ## BEHAVIOR: serve
 Constraint: required
