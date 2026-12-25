@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      3.2.0
+Version:      3.3.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -23,7 +23,8 @@ four tasks:
 - It shows and changes what the database has: products, repositories and
   systems.
 
-The server of RMT, rmt-server, works with the same database and gives the
+The database is a MariaDB, a PostgreSQL or an SQLite 3 database. The
+server of RMT, rmt-server, works with the same database and gives the
 mirrored files to client systems. rmt-server has its own specification,
 `rmt-server.spec.md`.
 
@@ -63,7 +64,12 @@ This specification differs from RMT 3.2.0 in these points:
    where it names such a failure.
 6. The environment variable `RMT_TEST_ROOT` is new. A test uses it to
    put every file of rmt-cli below a test directory (see start-up).
-7. The smaller differences of this table:
+7. The database can be a MariaDB, a PostgreSQL or an SQLite 3 database,
+   and the command lock works with each of them (see INTERFACES). RMT
+   3.2.0 supports MariaDB. With another adapter it runs as an
+   experiment, without the command lock, and it writes a warning at
+   every start.
+8. The smaller differences of this table:
 
 | Topic | rmt-cli | RMT 3.2.0 |
 |---|---|---|
@@ -294,14 +300,18 @@ DownloadedFile := {
 // Table downloaded_files. rmt-cli records the package files that it
 // mirrored, so that it can find a file with the same checksum again.
 
+DatabaseAdapter := mysql2 | postgresql | sqlite3
+// The engine of the database. mysql2 is MariaDB, postgresql is PostgreSQL
+// and sqlite3 is SQLite 3.
+
 DatabaseSettings := {
-  adapter:  string,                   // default "mysql2"
-  host:     string,                   // default "localhost"
-  database: string,                   // the name of the database
-  username: string,
-  password: string or none,
-  encoding: string,                   // default "utf8"
-  timeout:  integer,                  // default 5000
+  adapter:  DatabaseAdapter,          // default mysql2
+  host:     string,                   // default "localhost"; not used with sqlite3
+  database: string,                   // the name of the database; with sqlite3 the absolute path of the database file
+  username: string or none,           // not used with sqlite3
+  password: string or none,           // not used with sqlite3
+  encoding: string,                   // default "utf8"; not used with sqlite3
+  timeout:  integer,                  // default 5000; with sqlite3 the milliseconds that a write waits for another writer
   pool:     integer                   // default 5; most connections that one process opens
 }
 
@@ -555,44 +565,87 @@ Terms that this specification uses:
 
 ```
 Database {
-  // The database that Configuration.database names: one database on a
-  // MariaDB server, reached with the MySQL protocol. It has the tables of
-  // TYPES, with their unique keys. rmt-server creates them.
+  // The database that Configuration.database names. Its engine is
+  // MariaDB, PostgreSQL or SQLite 3. It has the tables of TYPES, with
+  // their unique keys. rmt-server creates them.
   required-methods:
     Read(table, condition) -> rows | DatabaseFailure
     Write(table, change) -> none | UniqueViolation | DatabaseFailure
     InTransaction(steps) -> result | DatabaseFailure
         Every change of the steps takes effect, or none does.
     AcquireLock(name, seconds) -> acquired | busy | DatabaseFailure
-        A lock that belongs to the connection. It waits up to the given
-        number of seconds while another connection has the lock of this
-        name.
+        The command lock. It belongs to the process. It waits up to the
+        given number of seconds while another process has the lock of
+        this name.
     ReleaseLock(name) -> none | DatabaseFailure
 
   implementations-required:
-    production:  a MariaDB server
-    test-double: a database with the same tables that a test creates
-                 empty and removes afterwards
+    production:  one of three engines, by Configuration.database.adapter:
+                 a MariaDB server, a PostgreSQL server, or an SQLite 3
+                 database file
+    test-double: a database of each of the three engines, with the same
+                 tables, that a test creates empty and removes afterwards
 }
 ```
 
-rmt-cli tells three kinds of DatabaseFailure apart:
+rmt-cli opens the database when a command first needs it. It tells four
+kinds of DatabaseFailure apart:
 
-- AccessDenied: the server rejects the user name or the password.
-- CannotConnect: there is no connection to the server.
-- NoDatabase: the server has no database of that name.
+| Kind | With MariaDB and PostgreSQL | With SQLite 3 |
+|---|---|---|
+| AccessDenied | the server rejects the user name or the password | does not occur |
+| CannotConnect | there is no connection to the server | does not occur |
+| NoDatabase | the server has no database of that name | the database file does not exist. rmt-cli does not create it. |
+| CannotOpen | does not occur | the database file exists, and the user of the process cannot read it or cannot write it |
 
-rmt-cli opens the connection when a command first needs it.
+The engines. `database.adapter` of the Configuration selects one of
+three engines:
 
-How the database compares text. The tables of RMT 3.2.0 use collations
-that compare text without regard to the case of letters. A lookup by a
-text value therefore finds a row whose value differs only in case. This
-applies to every lookup in this specification, for example by
-friendly_id, by login, by product identifier and by external_url. An
-ordering by a text column ignores the case of letters too, and it puts
-rows without a value first.
+| adapter | Engine | The database | Settings of `database` in use |
+|---|---|---|---|
+| `mysql2` | MariaDB | a database on a MariaDB server, reached with the MySQL protocol | host, database, username, password, encoding, pool |
+| `postgresql` | PostgreSQL | a database on a PostgreSQL server | host, database, username, password, encoding, pool |
+| `sqlite3` | SQLite 3 | one file on the host of RMT. `database.database` is its absolute path. | database, timeout, pool |
 
-The database deletes dependent rows itself:
+Every behavior of this specification has the same result with each
+engine. The engines do not agree by themselves in the points below.
+rmt-cli makes sure that these rules apply with each engine:
+
+1. Text comparison. Every comparison of text in the database ignores
+   the case of the letters A to Z. This applies to a lookup by a text
+   value, to a unique key, to a test for "contains" or "starts with",
+   and to an ordering. Examples are the lookups by friendly_id, by
+   login, by product identifier and by external_url. MariaDB does this
+   with the collations of the tables of RMT 3.2.0. How other letters
+   compare, and how spaces at the end of a text compare, is not
+   defined.
+2. Ordering. An ordering by a column puts the rows without a value
+   first.
+3. Timestamps. The database keeps a Timestamp in UTC, with whole
+   seconds. The fraction of a second is cut off.
+4. New ids. A row that is created without an id gets an id that is
+   higher than every id of its table. This also applies after rows
+   were created with given ids.
+5. JSON. The database rejects a value of `system_information` that is
+   not JSON text.
+6. Unique keys. A Write that breaks a unique key gives UniqueViolation,
+   and the transaction around it goes on.
+7. One writer with SQLite 3. A transaction that writes waits for
+   another writer, also for one in another process. After
+   `database.timeout` milliseconds it ends with a DatabaseFailure. A
+   read does not wait for a writer. rmt-server and rmt-cli therefore
+   work on one database file at the same time.
+8. The command lock. AcquireLock gives the lock to one process at a
+   time, among all processes that use the same database. The lock ends
+   when the process ends, also after a crash.
+   a. MariaDB: the named lock of the database server, as in RMT 3.2.0.
+      An rmt-cli of RMT 3.2.0 on the same server waits for the same
+      lock.
+   b. PostgreSQL: an advisory lock of the session, in the database.
+   c. SQLite 3: an exclusive lock of the operating system on the file
+      `<database file>.lock`.
+
+The database deletes dependent rows itself, with each engine:
 
 | When this row is deleted | The database also deletes |
 |---|---|
@@ -601,6 +654,17 @@ The database deletes dependent rows itself:
 | a Repository | its RepositoryService rows |
 | a Product | the ProductExtension rows that have it as product or as extension, and the ProductPredecessor rows that have it as the newer product |
 | a Subscription | its SubscriptionProductClass rows |
+
+rmt-server and rmt-cli must use the same engine and the same database.
+With SQLite 3 they run on the same host, and the database file is on a
+local file system.
+
+Open in this Version [?]: four points are not decided. The oldest
+version of each engine that must work is not given. The file
+`<database file>.lock` for the command lock of rmt-cli with SQLite 3 is
+a proposal. The Configuration has no setting for the port of a database
+server, so each server is reached at its standard port. This Version
+does not move the data of an existing database to another engine.
 
 ```
 HttpClient {
@@ -2500,15 +2564,19 @@ STEPS:
 3. Take the values of the keys that Configuration names. A key that is
    absent, or that has no value, gets its default. Other keys are
    ignored.
-4. `mirroring.mirror_drpm`, `mirror_src`, `revalidate_repodata` and
+4. If the file has the key `database` and `database.adapter` is not
+   `mysql2`, `postgresql` or `sqlite3` → unknown_adapter.
+5. With `sqlite3`, if `database.database` is not an absolute path →
+   bad_database_path.
+6. `mirroring.mirror_drpm`, `mirror_src`, `revalidate_repodata` and
    `verify_checksums` are false for the YAML values false and 0, and
    for the texts `0`, `f`, `F`, `false`, `FALSE`, `off` and `OFF`. Every
    other value is true.
-5. `mirroring.dedup_method` is copy for the value `copy`, and hardlink
+7. `mirroring.dedup_method` is copy for the value `copy`, and hardlink
    for every other value.
-6. `scc.sync_systems` is false for the YAML value false only.
+8. `scc.sync_systems` is false for the YAML value false only.
    `http_client.verbose` is true for the YAML value true only.
-7. `mirroring.redirect_repo_hosts` counts only when it is a list of
+9. `mirroring.redirect_repo_hosts` counts only when it is a list of
    texts with at least one entry.
 
 rmt-cli uses these parts of the Configuration: `database`, `scc`,
@@ -2520,6 +2588,10 @@ POSTCONDITIONS:
 
 ERRORS:
 - malformed: `The configuration file /etc/rmt.conf is not a YAML mapping.`
+  on standard error. Exit code 1.
+- unknown_adapter: `Unknown database adapter <value>. Use mysql2, postgresql or sqlite3.`
+  on standard error. Exit code 1.
+- bad_database_path: `The database file <value> is not an absolute path.`
   on standard error. Exit code 1.
 
 ## BEHAVIOR/INTERNAL: run-locked
@@ -2550,9 +2622,14 @@ STEPS:
 3. Call Database.ReleaseLock with the name, also when the steps ended
    with an error.
 
+The lock of each engine is in rule 8 of INTERFACES.
+
 POSTCONDITIONS:
 - two runs of rmt-cli on one database never run the steps at the same
-  time, also when they run on different hosts
+  time. With MariaDB and PostgreSQL this applies also when they run on
+  different hosts.
+- a run that ends without ReleaseLock, for example after a crash, does
+  not keep the lock
 - the commands that do not use run-locked can run at any time
 
 ERRORS:
@@ -2594,6 +2671,7 @@ STEPS:
 | DatabaseFailure of the kind AccessDenied | `Cannot connect to database server. Ensure its credentials are correctly configured in '/etc/rmt.conf' or configure RMT with YaST ('yast2 rmt').` | 2 |
 | DatabaseFailure of the kind CannotConnect | `Cannot connect to database server. Make sure it is running and its credentials are configured in '/etc/rmt.conf'.` | 2 |
 | DatabaseFailure of the kind NoDatabase | `The RMT database has not yet been initialized. Run 'systemctl start rmt-server-migration.service' to set up the database.` | 2 |
+| DatabaseFailure of the kind CannotOpen | `Cannot open the database file '<path>'. Make sure that the user '<user>' can read and write it.` | 2 |
 | scc_credentials: the SCC credentials have no value, or SCC answers with the status 401 | `The SCC credentials are not configured correctly in '/etc/rmt.conf'. You can obtain them from https://scc.suse.com` | 3 |
 | request_failed of scc-request | five lines or more: `SCC API request failed. Error details:`, `Request URL: <url>`, `Response code: <status>`, `Return code: <TransferResult>`, `Response body:`, and the body | 1 |
 | every other failure | one line with the text of the failure | 1 |
@@ -3625,7 +3703,9 @@ ERRORS:
   through the proxy of the Configuration. The two `import` commands and
   the commands that only read or change the database do not need this.
 - The program `gpg` is installed.
-- The clocks of the host and of the database server show the same time.
+- With MariaDB and PostgreSQL, the clocks of the host and of the
+  database server show the same time.
+- rmt-server uses the same engine and the same database as rmt-cli.
 
 ## POSTCONDITIONS
 
@@ -3634,7 +3714,9 @@ ERRORS:
 - rmt-cli writes files below the mirror directory, below the directory
   `suma` beside it, and below the directory of an `export` command. It
   also writes the file `/var/lib/rmt/system_uuid`, and files in the
-  directory for temporary files of the host. It writes nowhere else.
+  directory for temporary files of the host. With SQLite 3 it writes the
+  database file, the files that the engine keeps beside it, and the
+  lock file. It writes nowhere else.
 - rmt-cli changes these tables: products, products_extensions,
   product_predecessors, services, repositories, repositories_services,
   subscriptions, subscription_product_classes, downloaded_files and
@@ -3683,8 +3765,11 @@ The examples share this setup, unless an example says otherwise:
 - A test server listens on `127.0.0.1:8100`. It plays SCC and the host
   of the repositories. It answers every request that the setup does not
   name with the status 404.
-- `LOG_TO_JOURNALD` is `1`. The log line `<6>INFO: RMT version 3.2.0` is
-  not shown in the examples.
+- `LOG_TO_JOURNALD` is `1`. The first log line, `<6>INFO: RMT version `
+  with the Version of this specification, is not shown in the examples.
+- Every example applies to each of the three engines. With SQLite 3,
+  the configuration file names the database file `T/db/rmt.sqlite3`.
+  "The database server does not run" is for MariaDB and PostgreSQL.
 - The user of the process is `tester`. The time is 2026-12-25T10:00:00Z.
   Waits end at once.
 - Every example starts from the rows below. `stdout` is standard output
@@ -4625,7 +4710,7 @@ GIVEN:
 WHEN:
   `rmt-cli --version`
 THEN:
-  stdout is `3.2.0`
+  stdout is the Version of this specification
   exit_code = 0
 
 ### EXAMPLE: help_top_level (of: help)
@@ -4811,6 +4896,35 @@ THEN:
   the file `R200/src/alpha-1.0-1.src.rpm` exists
   stdout has `<6>INFO: ESC[32mTotal transferred files: 4ESC[0m`
 
+### EXAMPLE: configuration_sqlite_engine (of: load-configuration)
+GIVEN:
+  `T/etc/rmt.conf` has `adapter: sqlite3` and `database: T/db/rmt.sqlite3`
+  that file has the test database
+WHEN:
+  `rmt-cli repos custom list`
+THEN:
+  exit_code = 0
+  stdout is the table of the example repos_custom_list_table
+
+### EXAMPLE: configuration_unknown_adapter (of: load-configuration)
+GIVEN:
+  `T/etc/rmt.conf` has `adapter: oracle` in the section `database`
+WHEN:
+  `rmt-cli version`
+THEN:
+  stderr contains `Unknown database adapter oracle. Use mysql2, postgresql or sqlite3.`
+  exit_code = 1
+  stdout is empty
+
+### EXAMPLE: configuration_sqlite_relative_path (of: load-configuration)
+GIVEN:
+  `T/etc/rmt.conf` has `adapter: sqlite3` and `database: rmt.sqlite3`
+WHEN:
+  `rmt-cli version`
+THEN:
+  stderr contains `The database file rmt.sqlite3 is not an absolute path.`
+  exit_code = 1
+
 ### EXAMPLE: configuration_not_a_mapping (of: load-configuration)
 GIVEN:
   `T/etc/rmt.conf` has the two lines `- a` and `- b`
@@ -4820,9 +4934,20 @@ THEN:
   stderr contains `The configuration file /etc/rmt.conf is not a YAML mapping.`
   exit_code = 1
 
+### EXAMPLE: lock_with_sqlite_is_busy (of: run-locked)
+GIVEN:
+  the database engine is SQLite 3
+  another process has an exclusive lock on the file `T/db/rmt.sqlite3.lock`
+WHEN:
+  `rmt-cli mirror repository 2000`
+THEN:
+  stderr contains `Another instance of this command is already running. Terminate the other instance or wait for it to finish.`
+  exit_code = 1
+  `M` is empty
+
 ### EXAMPLE: lock_is_busy (of: run-locked)
 GIVEN:
-  another connection to the database has the lock `rmt-cli`
+  another process has the command lock `rmt-cli` of the test database
 WHEN:
   `rmt-cli sync`
 THEN:
@@ -4832,11 +4957,33 @@ THEN:
 
 ### EXAMPLE: lock_is_released_after_error (of: run-locked)
 GIVEN:
+  the test database, on each of the three engines
   `rmt-cli mirror repository 4711` ran before and ended with the exit code 1
 WHEN:
   `rmt-cli mirror repository 2000`
 THEN:
   exit_code = 0
+
+### EXAMPLE: sqlite_database_file_missing (of: report-failure)
+GIVEN:
+  `T/etc/rmt.conf` has `adapter: sqlite3` and `database: T/db/none.sqlite3`
+  the file `T/db/none.sqlite3` does not exist
+WHEN:
+  `rmt-cli products list`
+THEN:
+  stderr contains `The RMT database has not yet been initialized. Run 'systemctl start rmt-server-migration.service' to set up the database.`
+  exit_code = 2
+  the file `T/db/none.sqlite3` does not exist
+
+### EXAMPLE: sqlite_database_file_not_readable (of: report-failure)
+GIVEN:
+  the database engine is SQLite 3
+  the user cannot read the file `T/db/rmt.sqlite3`
+WHEN:
+  `rmt-cli products list`
+THEN:
+  stderr contains `Cannot open the database file 'T/db/rmt.sqlite3'. Make sure that the user 'tester' can read and write it.`
+  exit_code = 2
 
 ### EXAMPLE: database_server_down (of: report-failure)
 GIVEN:
@@ -4871,7 +5018,8 @@ GIVEN:
 WHEN:
   `rmt-cli sync`
 THEN:
-  line 1 of stdout is `<6>INFO: RMT version 3.2.0`
+  line 1 of stdout is `<6>INFO: RMT version ` followed by the Version of
+    this specification
   line 2 of stdout is `<6>INFO: Downloading data from SCC`
   no line of stdout starts with `<7>`
 
@@ -4884,7 +5032,7 @@ WHEN:
 THEN:
   line 1 of stdout starts with `I, [` and ends with `]  INFO -- : Downloading data from SCC`
   stdout has a line that ends with `] DEBUG -- : Adding/Updating product TestOS/1.0/x86_64`
-  stdout has no line `RMT version 3.2.0`
+  no line of stdout has `RMT version`
 
 ### EXAMPLE: table_with_cells_of_two_lines (of: render-table)
 GIVEN:
@@ -5306,17 +5454,17 @@ rmt-cli needs these services and programs at run time:
 
 | What | Why |
 |---|---|
-| a MariaDB server with the database of the Configuration | every command except `version` and `help` |
+| the database of the Configuration: on a MariaDB server, on a PostgreSQL server, or an SQLite 3 database file | every command except `version` and `help` |
 | the program `gpg`, version 2 | the check of repository signatures |
 | SCC, or another host with the same API | `sync`, `export data`, `systems scc-sync` |
 | the hosts of the repositories | the `mirror` commands and `export repos` |
 
-The package of rmt-cli requires the package that has `gpg`. It
-recommends the package of the MariaDB server.
+The package of rmt-cli requires the package that has `gpg`. It requires
+no database server. The administrator selects the database engine.
 
 This specification names no library. rmt-cli needs these functions:
 
-- a driver for the MySQL protocol
+- a driver for each of the three database engines
 - an HTTP client with support for proxies
 - a YAML parser, a JSON parser and an XML parser
 - the checksums MD5, SHA1, SHA256, SHA384 and SHA512
@@ -5351,6 +5499,8 @@ Files:
 | /usr/share/rmt/public/repo | The mirror directory, a link to `/var/lib/rmt/public/repo` |
 | /usr/share/rmt/public/suma | The directory of `product_tree.json`, a link to `/var/lib/rmt/public/suma` |
 | /var/lib/rmt/system_uuid | The UUID of this installation, for SCC |
+| the database file, with SQLite 3 | The path is `database.database` of the Configuration, for example `/var/lib/rmt/rmt.sqlite3`. rmt-cli and rmt-server read and write it. |
+| the database file with `.lock` at its end, with SQLite 3 | The file of the command lock. rmt-cli creates it. |
 | /etc/zypp/credentials.d/SCCcredentials | The registration of the host itself. rmt-cli reads the login from it. |
 
 Environment variables:
@@ -5422,7 +5572,7 @@ template in the points below:
 | CONFIG-ENV-VARS | forbidden | LOG_TO_JOURNALD selects the format of the log. The units of RMT 3.2.0 set it. |
 | TEST-INJECTION | one declared environment variable | RMT_TEST_ROOT |
 | PRESET-SYSTEM | systemd-style presets | None. The settings come from the file `/etc/rmt.conf`, which rmt-server reads too. |
-| PERSISTENCE | none, or local files | The database of the Configuration, on a database server |
+| PERSISTENCE | none, or local files | The database of the Configuration. With SQLite 3 it is a local file, which the template supports. With MariaDB and PostgreSQL it is on a database server. |
 | RUNTIME-DEPS | none beyond packaged shared libraries | The program `gpg` |
 | IDEMPOTENT | the same input gives the same output | True for the commands that only read. The other commands change the database and the mirror directory, and their output has times and counts. |
 | SIGNAL-HANDLING | clean exit on SIGTERM and SIGINT | SIGINT: one message, exit code 1. SIGTERM: the process ends at once. In both cases a later run does the work again. |
