@@ -47,7 +47,11 @@ change of these types must be made in both files.
 |---|---|---|
 | 1 | The specifications as derived from RMT 3.2.0, with MariaDB as the database | Version 3.2.0 of both specifications |
 | 2 | MariaDB, PostgreSQL or SQLite 3 as the database | Version 4.0.0 of both specifications |
-| 3 | The public cloud plug-ins of RMT | not started |
+| 3 | The decisions of the maintainer on the open points of step 2, one commit per decision | in work. The changelogs have the current Version. |
+| 4 | The public cloud plug-ins of RMT | not started |
+
+Both specifications always have the same Version. A change of one file
+also moves the Version of the other file.
 
 ## Not covered
 
