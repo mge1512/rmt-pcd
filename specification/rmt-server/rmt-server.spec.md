@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.9.0
+Version:      4.10.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -70,7 +70,10 @@ This specification differs from RMT 3.2.0 in these points:
    as an option of its start command. The server reads the environment
    variables PORT and LOG_TO_JOURNALD as RMT 3.2.0 does. A value of PORT
    that is no port number is an error. RMT 3.2.0 then listens on a port
-   that the operating system selects.
+   that the operating system selects. The argument `public` and the
+   environment variable RMT_TEST_ROOT are new. A test uses them to move
+   the directory of the static files and the configuration file (see
+   load-configuration).
 5. The check for required parameters reads the parameters of the request
    only. RMT 3.2.0 also looks into a parameter with the name `payload`.
 6. The message for extensions that cannot be migrated separates its
@@ -482,8 +485,9 @@ ErrorBody := {
 
 ServerArguments := {
   command: string,                    // serve, database-setup, cleanup-uptime-tracking or cleanup-profiles
-  config:  string,                    // default "/etc/rmt.conf"
-  listen:  string or none             // for serve only; without it: 127.0.0.1 and the port of the variable PORT, or 4224
+  config:  string or none,            // the configuration file; without it the default path of load-configuration
+  listen:  string or none,            // for serve only; without it: 127.0.0.1 and the port of the variable PORT, or 4224
+  public:  string or none             // for serve only; the PublicDirectory; without it its default path
 }
 ```
 
@@ -659,15 +663,17 @@ RandomSource {
 }
 
 PublicDirectory {
-  // The directory with the files that clients download. Default:
-  // /usr/share/rmt/public. It has the mirror directory `repo`, the
-  // directory `suma` and the directory `tools`. rmt-cli writes the first
-  // two. The server only reads.
+  // The directory with the files that clients download. It is the
+  // directory of the argument `public`. Without the argument it is
+  // /usr/share/rmt/public, with the test directory in front when
+  // RMT_TEST_ROOT applies (see load-configuration). It has the mirror
+  // directory `repo`, the directory `suma` and the directory `tools`.
+  // rmt-cli writes the first two. The server only reads.
   required-methods:
     ReadFile(path) -> content | NotFound
   implementations-required:
     production:  the file system of the host
-    test-double: a temporary directory
+    test-double: a temporary directory that the argument `public` names
 }
 ```
 
@@ -1500,7 +1506,7 @@ The server process. It is the default command of the binary.
 INPUTS:
 ```
 arguments: ServerArguments
-the environment variables PORT and LOG_TO_JOURNALD
+the environment variables PORT, LOG_TO_JOURNALD and RMT_TEST_ROOT
 ```
 
 OUTPUTS:
@@ -1695,7 +1701,8 @@ Reads the Configuration from the configuration file.
 
 INPUTS:
 ```
-path: string                    // the argument config; default /etc/rmt.conf
+path: string or none            // the argument config
+the environment variable RMT_TEST_ROOT
 ```
 
 OUTPUTS:
@@ -1707,7 +1714,10 @@ PRECONDITIONS:
 - none
 
 STEPS:
-1. Read the file; if it cannot be read → unreadable.
+1. The path of the file is the argument `config`. Without the argument
+   it is `/etc/rmt.conf`, with the test directory in front when
+   RMT_TEST_ROOT applies. Read the file; if it cannot be read →
+   unreadable.
 2. Parse it as YAML; if it is not YAML, or its top level is not a
    mapping → malformed.
 3. Take the values of the keys that Configuration names. A key that is
@@ -1738,6 +1748,18 @@ ERRORS:
 - unknown_adapter: `Unknown database adapter <value>. Use mysql2, postgresql or sqlite3.`
 - bad_database_path: `The database file <value> is not an absolute path.`
 - bad_database_port: `The database port <value> is not a number from 1 to 65535.`
+
+The environment variable RMT_TEST_ROOT names a test directory, when it
+has a value. The variable then applies, and the server puts the test
+directory in front of its two default paths: `/etc/rmt.conf` and
+`/usr/share/rmt/public`. A path that the argument `config` or the
+argument `public` gives is used as it is. The variable does not change
+the path of a database file or of the socket file of a database server.
+It is for tests only, and it changes nothing else. rmt-cli has the same
+variable.
+
+A process that starts as the user root ignores the variable, as rmt-cli
+does. It writes no message about the variable.
 
 The server uses these parts of the Configuration: `database`,
 `scc.metrics`, `mirroring.redirect_repo_hosts`, `log_level.rails`,
@@ -2476,7 +2498,7 @@ ERRORS:
 - [observable] the server sends no request to another host
 - [observable] no log line has a password, a registration code or a system token (binds: write-log)
 - [observable] no answer has a password or a registration code; the SystemResponse of the System of the request is the one exception, with its own password (binds: error-response)
-- [observable] two environment variables change the behavior of the server, PORT and LOG_TO_JOURNALD; its other settings come from its arguments and from the configuration file (binds: serve, write-log)
+- [observable] three environment variables change the behavior of the server: PORT, LOG_TO_JOURNALD and, for tests, RMT_TEST_ROOT; RMT_TEST_ROOT changes nothing for a process that starts as the user root; the other settings come from the arguments and from the configuration file (binds: serve, write-log, load-configuration)
 - [observable] health-status answers without the database (binds: health-status)
 - [implementation] system_information is always the text of a JSON object
 - [implementation] the database has an index for each lookup of this specification: systems by login and password, by system_token, by hostname and by last_seen_at; activations by system; products_extensions by product, by extension and by root product
@@ -2495,7 +2517,7 @@ example gives an Accept header. System tokens are in use. "The request of
 S1" is a request with the Basic credentials of the System S1 and the
 header `User-Agent: SUSEConnect-ng/1.2`. A message is shown between
 backticks, which are not part of it. The environment variable
-`LOG_TO_JOURNALD` is `1`, and `PORT` is not set.
+`LOG_TO_JOURNALD` is `1`. `PORT` and `RMT_TEST_ROOT` are not set.
 
 Products. Each has a Service with the id of the Product:
 
@@ -3203,6 +3225,18 @@ WHEN:
 THEN:
   the status is 404, the error not_found
 
+### EXAMPLE: static_file_with_public_argument (of: static-files)
+GIVEN:
+  the directory `/tmp/rmt-public` has the file `tools/hello.txt` with
+  the content `hello`
+  a configuration file `/tmp/rmt.conf` for the test database
+WHEN:
+  the command
+  `rmt-server config=/tmp/rmt.conf listen=127.0.0.1:4224 public=/tmp/rmt-public`
+  runs, and a client sends `GET http://127.0.0.1:4224/tools/hello.txt`
+THEN:
+  the status is 200 and the body is `hello`
+
 ### EXAMPLE: metrics_disabled (of: export-metrics)
 GIVEN:
   Configuration.scc.metrics.enabled is false
@@ -3410,6 +3444,39 @@ WHEN:
 THEN:
   exit_code = 2
   stderr contains `Cannot read the configuration file /tmp/none.conf.`
+
+### EXAMPLE: configuration_from_test_root (of: load-configuration)
+GIVEN:
+  the user of the process is not root
+  the environment variable `RMT_TEST_ROOT` is `/tmp/rmt-root`
+  the file `/tmp/rmt-root/etc/rmt.conf` has the settings of the test
+  database
+  the directory `/tmp/rmt-root/usr/share/rmt/public` has the file
+  `tools/hello.txt` with the content `hello`
+WHEN:
+  the command `rmt-server listen=127.0.0.1:4224` runs, and a client
+  sends `GET http://127.0.0.1:4224/tools/hello.txt`
+THEN:
+  the status is 200 and the body is `hello`
+WHEN:
+  the command `rmt-server config=/tmp/none.conf` runs with the same
+  variable, and no file `/tmp/none.conf` exists
+THEN:
+  exit_code = 2
+  stderr contains `Cannot read the configuration file /tmp/none.conf.`
+
+### EXAMPLE: test_root_ignored_for_root (of: load-configuration)
+GIVEN:
+  the process starts as the user root
+  the environment variable `RMT_TEST_ROOT` is `/tmp/rmt-root`, and the
+  file `/tmp/rmt-root/etc/rmt.conf` has the settings of the test
+  database
+  the host has no file `/etc/rmt.conf`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 2
+  stderr contains `Cannot read the configuration file /etc/rmt.conf.`
 
 ### EXAMPLE: configuration_unknown_adapter (of: load-configuration)
 GIVEN:
@@ -3663,7 +3730,7 @@ Linux.
 Invocation:
 
 ```
-rmt-server [serve] [config=PATH] [listen=HOST:PORT]
+rmt-server [serve] [config=PATH] [listen=HOST:PORT] [public=PATH]
 rmt-server database-setup [config=PATH]
 rmt-server cleanup-uptime-tracking [config=PATH]
 rmt-server cleanup-profiles [config=PATH]
@@ -3684,13 +3751,16 @@ Arguments:
 |---|---|---|
 | config=PATH | /etc/rmt.conf | The configuration file |
 | listen=HOST:PORT | 127.0.0.1, with the port of `PORT` or 4224 | The address of the server, for serve only |
+| public=PATH | /usr/share/rmt/public | The PublicDirectory, for serve only. The argument is for tests. rmt-cli writes the mirror below the default path. |
 
-The server reads two environment variables, as RMT 3.2.0 does:
+The server reads three environment variables. RMT 3.2.0 reads the first
+two:
 
 | Variable | Effect |
 |---|---|
 | PORT | The port of the listen address, when the argument `listen` is absent (see serve) |
 | LOG_TO_JOURNALD | With a value that is not empty, the log has the journal format (see write-log) |
+| RMT_TEST_ROOT | For tests: a directory in front of the default paths of the configuration file and of the PublicDirectory (see load-configuration). A process that starts as root ignores it. |
 
 The configuration file `/etc/rmt.conf` is a YAML file. The package
 installs it with the owner `_rmt`, the group `root` and the mode 0640,
@@ -3885,8 +3955,8 @@ Declarations for the deployment template backend-service:
 | Template key | Declared here |
 |---|---|
 | CONFIG-METHOD | The configuration file is `/etc/rmt.conf`, in YAML. It is the file of RMT 3.2.0, and rmt-cli reads it too. The argument `config=PATH` names another file. |
-| CONFIG-METHOD, key=value-args | `config=PATH`, `listen=HOST:PORT`, and the four command words of the table above |
-| CONFIG-ENV-VARS | Conflict with the template, which forbids them. The server reads PORT and LOG_TO_JOURNALD, as RMT 3.2.0 does. An administrator or a unit that sets them for RMT 3.2.0 gets the same result. |
+| CONFIG-METHOD, key=value-args | `config=PATH`, `listen=HOST:PORT`, `public=PATH`, and the four command words of the table above |
+| CONFIG-ENV-VARS | Conflict with the template, which forbids them. The server reads PORT and LOG_TO_JOURNALD, as RMT 3.2.0 does. An administrator or a unit that sets them for RMT 3.2.0 gets the same result. The server also reads RMT_TEST_ROOT, for tests only, as rmt-cli does. |
 | HTTP-ENDPOINTS | 127.0.0.1:4224, or another port with PORT. The routes are in the table of route-request. An operator who sets `listen` to another address puts a TLS endpoint in front of it. |
 | NETWORK-CALLS | The connection to the database server, with MariaDB and PostgreSQL. The server sends no other request. |
 | SERVICE-USER | `_rmt`, with the group `nginx`, as RMT 3.2.0 has it |
