@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.7.0
+Version:      4.8.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -97,6 +97,7 @@ This specification differs from RMT 3.2.0 in these points:
 | `systems list` for a System without a hostname | empty cell | internal error |
 | `--before` of `systems purge` | the form YYYY-MM-DD | every form that the date parser of Ruby accepts |
 | The settings `database.port` and `database.socket` | select the connection to the database server (see INTERFACES) | not read |
+| `version` with `--debug` | a second line with the checksum of the specification | the version number only |
 
 ## TYPES
 
@@ -2122,12 +2123,12 @@ Constraint: required
 
 INPUTS:
 ```
-none
+debug: boolean                  // the option --debug, -d
 ```
 
 OUTPUTS:
 ```
-one line on standard output
+one line on standard output, or two lines with debug
 ExitCode 0
 ```
 
@@ -2136,7 +2137,12 @@ PRECONDITIONS:
 
 STEPS:
 1. Write the Version of this specification and a line break to standard
-   output.
+   output. The line has the version number and nothing else, as in RMT
+   3.2.0. A script can read it.
+2. With `debug`, write a second line: `Spec-SHA256: `, the SHA-256
+   checksum of this specification in 64 hexadecimal digits, and a line
+   break. The deployment template defines how this checksum is
+   computed.
 
 POSTCONDITIONS:
 - the command needs no database server
@@ -4742,7 +4748,18 @@ GIVEN:
 WHEN:
   `rmt-cli --version`
 THEN:
-  stdout is the Version of this specification
+  stdout is one line, the Version of this specification
+  exit_code = 0
+
+### EXAMPLE: version_with_debug (of: version)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli version --debug`
+THEN:
+  stdout has two lines
+  the first line is the Version of this specification
+  the second line is `Spec-SHA256: ` followed by 64 hexadecimal digits
   exit_code = 0
 
 ### EXAMPLE: help_top_level (of: help)
@@ -5687,6 +5704,7 @@ template in the points below:
 | RUNTIME-DEPS | none beyond packaged shared libraries | The program `gpg` |
 | IDEMPOTENT | the same input gives the same output | True for the commands that only read. The other commands change the database and the mirror directory, and their output has times and counts. |
 | SIGNAL-HANDLING | clean exit on SIGTERM and SIGINT | Both signals stop the command, and the cleanup steps run (see start-up). SIGINT: one message, exit code 1. SIGTERM: no message, and the process ends by the signal. RMT 3.2.0 does the same. In both cases a later run does the work again. |
+| spec-hash in the output of `--version` | the SHA-256 checksum of the specification is in the version output | The version number alone, as in RMT 3.2.0, because a script can read this line. With `--debug`, a second line has the checksum (see version). |
 
 This specification does not cover these parts of the package of RMT
 3.2.0:

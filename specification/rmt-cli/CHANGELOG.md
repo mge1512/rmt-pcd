@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.8.0. BEHAVIOR version writes the version number alone, as RMT 3.2.0 does, because a script can read this line. With --debug it writes a second line with the SHA-256 checksum of the specification. The maintainer accepted this proposal in question 18 of the interview. DEPLOYMENT declares the conflict with the template, which wants the checksum in the version output. One example is new, and the table of differences from RMT 3.2.0 has one new row.
 - 2026-12-25: Version 4.7.0. A process that starts as the user root ignores the environment variable RMT_TEST_ROOT, as the maintainer decided (question 17 of the interview). BEHAVIOR start-up says this, and the INVARIANT about environment variables follows. The tables of DEPLOYMENT and point 6 of the list of differences name the rule. One example is new.
 - 2026-12-25: Version 4.6.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.5.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
