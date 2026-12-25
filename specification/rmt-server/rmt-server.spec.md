@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.8.0
+Version:      4.9.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -634,9 +634,9 @@ rmt-server and rmt-cli must use the same engine and the same database.
 With SQLite 3 they run on the same host, and the database file is on a
 local file system.
 
-Open in this Version [?]: two points are not decided. The oldest
-version of each engine that must work is not given. This Version does
-not move the data of an existing database to another engine.
+Open in this Version [?]: this Version does not move the data of an
+existing database to another engine. The maintainer decided that a
+command for this comes. Its details are not decided.
 
 ```
 Clock {
@@ -3630,11 +3630,16 @@ THEN:
 The server needs one database at run time, by `database.adapter` of the
 Configuration:
 
-| Engine | What the server needs |
-|---|---|
-| MariaDB | a MariaDB server with the database of the Configuration |
-| PostgreSQL | a PostgreSQL server with the database of the Configuration |
-| SQLite 3 | no service. The database is a file that the server reads and writes itself. |
+| Engine | What the server needs | Oldest version that must work |
+|---|---|---|
+| MariaDB | a MariaDB server with the database of the Configuration | 11.8 |
+| PostgreSQL | a PostgreSQL server with the database of the Configuration | 17 |
+| SQLite 3 | no service. The database is a file that the server reads and writes itself. | 3.51 |
+
+The versions are those of SUSE Linux Enterprise Server 15 SP7 and 16.0
+with all updates. A host with one of these products and all updates has
+at least these versions. An older version of an engine is not part of
+the tests.
 
 The package of RMT 3.2.0 recommends the packages `mariadb` and `nginx`.
 The package of this server recommends the reverse proxy. It requires no

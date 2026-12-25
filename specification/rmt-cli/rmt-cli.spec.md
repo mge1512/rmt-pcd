@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.8.0
+Version:      4.9.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -680,9 +680,9 @@ rmt-server and rmt-cli must use the same engine and the same database.
 With SQLite 3 they run on the same host, and the database file is on a
 local file system.
 
-Open in this Version [?]: two points are not decided. The oldest
-version of each engine that must work is not given. This Version does
-not move the data of an existing database to another engine.
+Open in this Version [?]: this Version does not move the data of an
+existing database to another engine. The maintainer decided that a
+command for this comes. Its details are not decided.
 
 ```
 HttpClient {
@@ -5586,6 +5586,12 @@ rmt-cli needs these services and programs at run time:
 | the program `gpg`, version 2 | the check of repository signatures |
 | SCC, or another host with the same API | `sync`, `export data`, `systems scc-sync` |
 | the hosts of the repositories | the `mirror` commands and `export repos` |
+
+The oldest versions of the database engines that must work are MariaDB
+11.8, PostgreSQL 17 and SQLite 3.51. They are the versions of SUSE
+Linux Enterprise Server 15 SP7 and 16.0 with all updates. An older
+version of an engine is not part of the tests. The specification of
+rmt-server has the same numbers.
 
 The package of rmt-cli requires the package that has `gpg`. It requires
 no database server. The administrator selects the database engine.

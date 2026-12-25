@@ -1,5 +1,6 @@
 # Changelog of rmt-server.spec.md
 
+- 2026-12-25: Version 4.9.0. DEPENDENCIES names the oldest version of each database engine that must work: MariaDB 11.8, PostgreSQL 17 and SQLite 3.51. The maintainer decided this (question 4 of the interview). They are the versions of SUSE Linux Enterprise Server 15 SP7 and 16.0 with all updates. INTERFACES no longer lists this point as open.
 - 2026-12-25: Version 4.8.0. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.7.0. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.6.0. The server reads the environment variables PORT and LOG_TO_JOURNALD as RMT 3.2.0 does. The maintainer decided this (question 8d of the interview). BEHAVIOR serve takes the port from PORT when the argument listen is absent, and it has the new error bad_port. BEHAVIOR write-log has the two log formats of RMT 3.2.0, and the units set LOG_TO_JOURNALD=1. The INVARIANT about environment variables and point 4 of the list of differences follow. DEPLOYMENT declares the conflict with the key CONFIG-ENV-VARS of the template. Three examples are new.
