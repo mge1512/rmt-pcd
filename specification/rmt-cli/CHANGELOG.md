@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.5.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.4.0. TYPE DatabaseSettings has the new optional settings port and socket, and INTERFACES has a table that says how host, port and socket select the connection to a database server. The maintainer decided this (questions 6 and 6b of the interview): the port can be set, and a MariaDB server on localhost is reached through its socket file, as RMT 3.2.0 does. BEHAVIOR load-configuration has the new error bad_database_port. The lock file `<database file>.lock` for SQLite 3 is decided (question 5) and no longer an open point. Three examples are new. start-up says that RMT_TEST_ROOT does not change the path of a database file or of a socket file. The table of differences from RMT 3.2.0 has one new row.
 - 2026-12-25: Version 4.3.0. INTERFACE Database, rule 1: two sentences say that rmt-server compares the password and the system token of a System exactly, and that rmt-cli does not compare these values. No behavior of rmt-cli changed.
 - 2026-12-25: Version 4.2.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version. The units of rmt-cli want rmt-server.service as before.

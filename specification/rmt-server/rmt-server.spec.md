@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.4.0
+Version:      4.5.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -54,9 +54,11 @@ background worker, and its key-value store.
 
 This specification differs from RMT 3.2.0 in these points:
 
-1. The server writes no password and no registration code into its log.
-   RMT 3.2.0 writes both when an authentication fails, and it writes the
-   registration code when an authentication succeeds.
+1. The server writes no password, no registration code and no system
+   token into its log. RMT 3.2.0 writes the password and the
+   registration code when an authentication fails. It writes the
+   registration code and the system token when an authentication
+   succeeds. The server writes these log lines without the values.
 2. A system that is announced without hardware information gets an empty
    JSON object as its system information. RMT 3.2.0 stores the JSON value
    `null`, and a later request of that system then fails.
@@ -1838,8 +1840,8 @@ STEPS:
       header as its system_token: that System. This comparison is
       exact. An empty header value
       matches a System without a system_token. Write
-      `System with login "<login>" authenticated with token "<value>"`
-      to the log, level info.
+      `System with login "<login>" authenticated with token`
+      to the log, level info. The line does not have the value.
    c. In every other case, create a copy of the first System. The copy
       has all values of the first System, a new id, created_at Now(),
       and the value of the header as its system_token. It has a copy of
@@ -1902,9 +1904,16 @@ STEPS:
 1. Read the registration code from the header `Authorization`. The code
    can stand in double quotes. If the header is absent or has another
    form → no_token.
-2. Find the Subscription with this regcode; if there is none →
-   unknown_code.
-3. If the status of the Subscription is not ACTIVE → not_active.
+2. Find the Subscription with this regcode; if there is none, write
+   `Token authentication with invalid regcode` to the log, level info
+   → unknown_code.
+3. If the status of the Subscription is not ACTIVE, write
+   `Token authentication with not activated regcode` to the log, level
+   info → not_active.
+4. Write `Authenticated with token` to the log, level info.
+
+No line of these steps has the registration code. RMT 3.2.0 adds the
+code to each of the three lines.
 
 POSTCONDITIONS:
 - the database has no change
@@ -2384,7 +2393,7 @@ STEPS:
 POSTCONDITIONS:
 - the server writes no log file. The service manager collects standard
   output.
-- no line has a password or a registration code
+- no line has a password, a registration code or a system token
 
 ERRORS:
 - none
@@ -2440,7 +2449,8 @@ ERRORS:
 - [observable] the repository index is XML, also for the error service_not_found (binds: service-index, legacy-service-index)
 - [observable] a migration never has a product twice, and its first product has the product_type base (binds: migration-paths)
 - [observable] the server sends no request to another host
-- [observable] no log line and no answer has a password or a registration code; the SystemResponse of the System of the request is the one exception, with its own password (binds: write-log, error-response)
+- [observable] no log line has a password, a registration code or a system token (binds: write-log)
+- [observable] no answer has a password or a registration code; the SystemResponse of the System of the request is the one exception, with its own password (binds: error-response)
 - [observable] no environment variable changes the behavior of the server; its settings come from its arguments and from the configuration file
 - [observable] health-status answers without the database (binds: health-status)
 - [implementation] system_information is always the text of a JSON object
@@ -3016,12 +3026,27 @@ WHEN:
 THEN:
   the status is 401 and the body is the error with the message
   `Unknown Registration Code.`
+  the log has the line `<6>INFO: Token authentication with invalid regcode`
   no log line has the text `NO-CODE`
 WHEN:
   a client sends the same request with the code `CODE-NEW`
 THEN:
   the status is 401 and the body is the error with the message
   `Not yet activated Registration Code. Visit https://scc.suse.com to activate it.`
+  the log has the line
+  `<6>INFO: Token authentication with not activated regcode`
+  no log line has the text `CODE-NEW`
+
+### EXAMPLE: registration_code_in_no_log_line (of: authenticate-subscription)
+GIVEN:
+  the test database
+WHEN:
+  a client sends `GET /connect/subscriptions/products?identifier=SLES&version=15.7`
+  with the header `Authorization: Token token=CODE-TS`
+THEN:
+  the status is 200
+  the log has the line `<6>INFO: Authenticated with token`
+  no log line has the text `CODE-TS`
 
 ### EXAMPLE: products_without_code (of: list-subscription-products)
 GIVEN:
@@ -3192,6 +3217,18 @@ THEN:
   the status is 422, the error token_conflict
   the body is `{"status":422,"error":"Unprocessable Content"}`
   the database has no new System
+
+### EXAMPLE: token_in_no_log_line (of: authenticate-system)
+GIVEN:
+  the test database, and S1 has the system_token `t-1`
+WHEN:
+  a client sends `GET /connect/systems/activations` with the
+  credentials of S1 and the header `System-Token: t-1`
+THEN:
+  the status is 200
+  the log has the line
+  `<6>INFO: System with login "SCC_s1" authenticated with token`
+  no log line has the text `t-1`
 
 ### EXAMPLE: clone_gets_own_system (of: authenticate-system)
 GIVEN:
