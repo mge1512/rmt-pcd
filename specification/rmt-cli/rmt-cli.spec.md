@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.12.0
+Version:      4.13.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -5796,6 +5796,15 @@ Files:
 | the database file with `.lock` at its end, with SQLite 3 | The file of the command lock. rmt-cli creates it. |
 | /etc/zypp/credentials.d/SCCcredentials | The registration of the host itself. rmt-cli reads the login from it. |
 
+The manual page is `rmt-cli.8`, in section 8, as in RMT 3.2.0. The
+package installs it in the directory for manual pages of section 8. A
+translation writes the page new from this specification, as the
+template says, from a source file `rmt-cli.8.md`. It does not copy the
+manual page of RMT 3.2.0. The page has the commands with their
+descriptions and options from the tables of parse-command-line. It
+also has the exit codes, the files and the environment variables of
+this section.
+
 Environment variables:
 
 | Variable | Effect |
@@ -5870,11 +5879,10 @@ template in the points below:
 | IDEMPOTENT | the same input gives the same output | True for the commands that only read. The other commands change the database and the mirror directory, and their output has times and counts. |
 | SIGNAL-HANDLING | clean exit on SIGTERM and SIGINT | Both signals stop the command, and the cleanup steps run (see start-up). SIGINT: one message, exit code 1. SIGTERM: no message, and the process ends by the signal. RMT 3.2.0 does the same. In both cases a later run does the work again. |
 | spec-hash in the output of `--version` | the SHA-256 checksum of the specification is in the version output | The version number alone, as in RMT 3.2.0, because a script can read this line. With `--debug`, a second line has the checksum (see version). |
+| man | a manual page in section 1, from `<name>.1.md` | Section 8, from `rmt-cli.8.md`, because RMT 3.2.0 has `rmt-cli.8`. `man 8 rmt-cli` and references to `rmt-cli(8)` still work. |
 
 This specification does not cover these parts of the package of RMT
 3.2.0:
 
-- the manual page `rmt-cli.8`. The template asks for a manual page in
-  section 1. RMT 3.2.0 has it in section 8.
 - the script for command completion in the shell
 - the program `rmt-data-import`

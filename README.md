@@ -65,8 +65,7 @@ also moves the Version of the other file.
 - the eight public cloud plug-ins of RMT 3.2.0
 - the program `rmt-data-import`
 - the message catalogs for languages other than English
-- the Ansible playbook, the script for command completion and the
-  manual page
+- the Ansible playbook and the script for command completion
 
 ## Checks
 

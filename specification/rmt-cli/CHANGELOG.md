@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.13.0. DEPLOYMENT covers the manual page now. A translation writes rmt-cli.8 new from this specification, and it does not copy the page of RMT 3.2.0. The maintainer decided this (question 13 of the interview). The page is in section 8, as in RMT 3.2.0 (answer "A" of 2026-12-25). The table for the template declares this as a conflict, because the template asks for section 1.
 - 2026-12-25: Version 4.12.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.11.0. The command line accepts more forms of RMT 3.2.0 again, as the maintainer decided (question 8c of the interview). BEHAVIOR parse-command-line has the forms `-l5`, `-l=5`, `-nv` and `--csv=false`, the word `--`, and the rule for a repeated option. In `--name` of products-list, the characters `%` and `_` are wildcards again. BEHAVIOR systems-purge accepts ten date forms for `--before`, as the maintainer decided on 2026-12-25. Seven examples are new. The table of differences from RMT 3.2.0 has two rows less, and its row for `--before` follows.
 - 2026-12-25: Version 4.10.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
