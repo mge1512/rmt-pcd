@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.0.0
+Version:      4.0.1
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -1479,7 +1479,11 @@ STEPS:
 4. Listen on the address of `listen`; on failure → cannot_listen.
 5. Answer requests as route-request says. The server handles up to
    web_server.workers times web_server.max_threads requests at the same
-   time. It opens at most that number of database connections.
+   time. It opens at most web_server.workers times database.pool
+   database connections. A request that needs a connection waits for a
+   free one. If no connection is free after 5 seconds, the request ends
+   as an unexpected failure of route-request, with the status 500. The
+   setting web_server.min_threads has no effect.
 6. On the signal SIGTERM or SIGINT: accept no new connection, finish the
    requests that are in work, and end with the exit code 0.
 
@@ -1497,9 +1501,10 @@ ERRORS:
 - cannot_listen: exit code 1, one line on standard error that names the
   address
 
-Open in this Version [?]: RMT 3.2.0 starts web_server.workers processes
-with web_server.min_threads to web_server.max_threads threads each. How a
-server in one process uses min_threads is not decided.
+RMT 3.2.0 starts web_server.workers processes with web_server.min_threads
+to web_server.max_threads threads each. Each process opens up to
+database.pool database connections. This specification gives the limits
+that follow from these numbers.
 
 ## BEHAVIOR: database-setup
 Constraint: required
@@ -3210,6 +3215,23 @@ WHEN:
   the process gets the signal SIGTERM
 THEN:
   the process ends with the exit code 0
+
+### EXAMPLE: server_database_connection_limit (of: serve)
+GIVEN:
+  the test database
+  a configuration file `/tmp/rmt.conf` for the test database with
+  web_server.workers 1, web_server.max_threads 4 and database.pool 2
+  the server runs with `config=/tmp/rmt.conf listen=127.0.0.1:4224`
+WHEN:
+  8 clients send
+  `GET http://127.0.0.1:4224/connect/repositories/installer?identifier=SLES&version=15.6&arch=x86_64`
+  at the same time
+THEN:
+  every client gets the status 200
+  the database server never has more than 2 connections of the server
+  at the same time
+  with SQLite 3, where no database server exists, only the status is
+  compared
 
 ### EXAMPLE: server_with_unknown_argument (of: serve)
 GIVEN:
