@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.11.0
+Version:      4.12.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -3935,6 +3935,31 @@ What the reverse proxy does with a request:
 | /rmt.crt | the file /etc/rmt/ssl/rmt-ca.crt | the same file |
 | every other path | passed to rmt-server | passed to rmt-server |
 
+The package takes four files over from RMT 3.2.0 without a change. They
+are in the directory `files` of the repository of this specification. A
+translation copies them and writes none of them. A file is unchanged
+when it has the checksum of the table:
+
+| File in `files` | Path on the host | Mode | SHA-256 checksum |
+|---|---|---|---|
+| nginx/nginx-http.conf | /etc/nginx/vhosts.d/rmt-server-http.conf | 0644 | fa815008fb4fe93ec39bfe6068db6fddacc5d15238e2b2206e8e754e60b48cab |
+| nginx/nginx-https.conf | /etc/nginx/vhosts.d/rmt-server-https.conf | 0644 | a68131dafc711c50a0a1d7f4bb33dcb8ff3480f509107803748512be74f1d025 |
+| tools/rmt-client-setup | /usr/share/rmt/public/tools/rmt-client-setup | 0755 | 51c78b8c629f63ce3d993fd0724eafc600314fd788043f32543f421436624912 |
+| tools/rmt-client-setup-res | /usr/share/rmt/public/tools/rmt-client-setup-res | 0644 | 526afa7c896c499352b8411b29eaba6e7760843116bf4b914aeaa485dc1f7d7c |
+
+The two nginx files are the configuration of the reverse proxy, and the
+table above describes what they do. The package installs them as
+configuration files. An update does not replace a file that the
+administrator changed. The two files in `tools` are the scripts that a
+client downloads from this RMT to register.
+
+Open in this Version [?]: on SUSE Linux Enterprise 16, the package of
+RMT 3.2.0 does not install `rmt-server-https.conf`. Its Ansible playbook
+writes the file together with the certificates, because the reverse
+proxy does not start without the certificate files. This specification
+does not cover the playbook. Where the file comes from on that product
+is not decided.
+
 Output streams:
 
 | Stream | Content |
@@ -3966,9 +3991,6 @@ Declarations for the deployment template backend-service:
 This specification does not cover these parts of the package of RMT
 3.2.0:
 
-- the configuration of the reverse proxy
 - the Ansible playbook
 - the registration file for the Service Location Protocol
 - the plug-in for supportconfig
-- the two client scripts `rmt-client-setup` and `rmt-client-setup-res`
-  in `tools`

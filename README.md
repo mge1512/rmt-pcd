@@ -36,6 +36,13 @@ This project has the license of RMT 3.2.0, GPL-2.0-or-later. The files
 | `specification/rmt-cli/CHANGELOG.md` | The versions of that specification |
 | `LICENSE` | The license notice of RMT 3.2.0, unchanged |
 | `CONTRIBUTORS` | The list of contributors of RMT 3.2.0, unchanged |
+| `files/nginx` | The two configuration files of RMT 3.2.0 for the reverse proxy, unchanged |
+| `files/tools` | The two client scripts of RMT 3.2.0, unchanged |
+
+The directory `files` has the files that the package takes over from
+RMT 3.2.0 without a change. A translation of the specifications copies
+them and writes none of them. DEPLOYMENT of `rmt-server.spec.md` has
+the path on the host and the SHA-256 checksum of each file.
 
 Each specification is complete without the other. Both have the same
 record types and the same Configuration type in their TYPES sections. A
@@ -58,9 +65,8 @@ also moves the Version of the other file.
 - the eight public cloud plug-ins of RMT 3.2.0
 - the program `rmt-data-import`
 - the message catalogs for languages other than English
-- the client scripts `rmt-client-setup` and `rmt-client-setup-res`
-- the configuration of the reverse proxy, the Ansible playbook, the
-  script for command completion and the manual page
+- the Ansible playbook, the script for command completion and the
+  manual page
 
 ## Checks
 

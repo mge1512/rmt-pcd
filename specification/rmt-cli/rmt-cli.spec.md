@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.11.0
+Version:      4.12.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
