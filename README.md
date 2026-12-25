@@ -15,10 +15,13 @@ This repository has specifications only. It has no program code.
 
 The specifications were derived from the source of RMT 3.2.0
 (https://github.com/SUSE/rmt, commit
-5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). Each
-specification lists the points where it differs from RMT 3.2.0. The
-license and the author in the META section of each specification are
-those of RMT.
+5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). That commit is
+on the branch `main`, 251 commits after the tag `v3.2.0` of 2026-09-29.
+Its source has the version number 3.2.0, and its package change log has
+the entry `Version 3.3 (unreleased)`. In this repository, `RMT 3.2.0`
+means that commit. Each specification lists the points where it differs
+from RMT 3.2.0. The license and the author in the META section of each
+specification are those of RMT.
 
 ## License
 

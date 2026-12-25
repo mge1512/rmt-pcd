@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.14.0
+Version:      4.15.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -30,9 +30,12 @@ mirrored files to client systems. rmt-server has its own specification,
 
 Origin. This specification was derived from the source of RMT 3.2.0
 (https://github.com/SUSE/rmt, commit
-5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). The license and
-the author are those of that source. The source names its contributors in
-its file CONTRIBUTORS.
+5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). That commit is
+on the branch `main`, 251 commits after the tag `v3.2.0` of 2026-09-29.
+Its source has the version number 3.2.0, and its package change log has
+the entry `Version 3.3 (unreleased)`. In this specification, `RMT 3.2.0`
+means that commit. The license and the author are those of that source.
+The source names its contributors in its file CONTRIBUTORS.
 
 Scope. This Version covers every command of rmt-cli. It does not cover:
 

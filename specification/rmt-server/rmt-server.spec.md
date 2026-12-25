@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.14.0
+Version:      4.15.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -26,9 +26,12 @@ sends no request to SCC and to no other host.
 
 Origin. This specification was derived from the source of RMT 3.2.0
 (https://github.com/SUSE/rmt, commit
-5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). The license and
-the author are those of that source. The source names its contributors in
-its file CONTRIBUTORS.
+5a85cb34d5f528058a390375e5344d982caf683f of 2026-12-22). That commit is
+on the branch `main`, 251 commits after the tag `v3.2.0` of 2026-09-29.
+Its source has the version number 3.2.0, and its package change log has
+the entry `Version 3.3 (unreleased)`. In this specification, `RMT 3.2.0`
+means that commit. The license and the author are those of that source.
+The source names its contributors in its file CONTRIBUTORS.
 
 Scope. This Version covers the core of the server:
 
@@ -95,6 +98,15 @@ This specification differs from RMT 3.2.0 in these points:
     INTERFACES). RMT 3.2.0 does not read them. It reaches a MariaDB
     server on `localhost` through the socket file and every other
     server at the port 3306.
+11. `database-setup` creates the tables of a new database directly and
+    records all 41 schema versions. RMT 3.2.0 applies its 41 schema
+    steps to a new database, one after the other. `database-setup`
+    ends with an error when the database has a schema version that it
+    does not know. RMT 3.2.0 ignores such a version. `database-setup`
+    prints one line for each applied step. RMT 3.2.0 prints the output
+    of its framework. In schema step 14, an existing friendly_id that
+    starts with the new id and a `-` and does not end with a number is
+    ignored. RMT 3.2.0 stops there with an internal error.
 
 ## TYPES
 
@@ -492,9 +504,10 @@ ServerArguments := {
 ```
 
 A record type of the first part of this section is one table of the
-database. The names of the fields are the names of the columns. The
-database of RMT 3.2.0 also has the table `hw_infos`. No behavior reads or
-writes it.
+database. The names of the fields are the names of the columns. A
+database that RMT 3.2.0 made also has the tables `hw_infos` and
+`ar_internal_metadata`. Only the schema steps of database-setup use
+`hw_infos`. No behavior uses `ar_internal_metadata`.
 
 Terms that the behaviors use:
 
@@ -555,7 +568,13 @@ Database {
     CreateDatabase() -> none | DatabaseFailure
         MariaDB and PostgreSQL: creates the database on the server.
         SQLite 3: creates the database file.
-    SchemaVersion() -> text | none | DatabaseFailure
+    SchemaVersions() -> list of string | DatabaseFailure
+        The values of the column version of the table
+        schema_migrations. Without that table the list is empty.
+    AcquireSetupLock() -> acquired | busy | DatabaseFailure
+        The setup lock of database-setup. It belongs to the process.
+        It does not wait.
+    ReleaseSetupLock() -> none | DatabaseFailure
 
   implementations-required:
     production:  one of three engines, by Configuration.database.adapter:
@@ -623,6 +642,18 @@ The server makes sure that these rules apply with each engine:
 8. Row locks. LockRow keeps other writers away from the row until the
    transaction ends. With SQLite 3 it keeps them away from the whole
    database.
+9. The setup lock. AcquireSetupLock gives the lock to one process at a
+   time, among all processes that use the same database. The lock ends
+   when the process ends, also after a crash.
+   a. MariaDB: a named lock of the database server. Its name is a
+      decimal number: 2053462845 times the CRC-32 checksum of the name
+      of the database. This is the CRC-32 of gzip. For the database
+      `rmt` the name is `1621337978320771095`. RMT 3.2.0 takes the same
+      lock for its schema steps.
+   b. PostgreSQL: an advisory lock of the session, in the database. It
+      is not the command lock of rmt-cli.
+   c. SQLite 3: an exclusive lock of the operating system on the file
+      `<database file>.setup.lock`.
 
 The database deletes dependent rows itself, with each engine:
 
@@ -1565,8 +1596,9 @@ that follow from these numbers.
 Constraint: required
 
 The command `rmt-server database-setup`. It creates the database and its
-tables. The unit `rmt-server-migration.service` runs it before the server
-starts, on every start.
+tables, and it updates the database of an older RMT. The unit
+`rmt-server-migration.service` runs it before the server starts, on
+every start.
 
 INPUTS:
 ```
@@ -1575,13 +1607,16 @@ arguments: ServerArguments
 
 OUTPUTS:
 ```
-exit code: 0 when the database has the tables of this Version
+standard output: one line for each schema step that the command applied
+exit code: 0 when the database has the tables and all 41 schema versions
 ```
 
 PRECONDITIONS:
 - MariaDB and PostgreSQL: the user of Configuration.database can create
   the database, or the database exists and the user can create tables
   in it
+- MariaDB, for the database of an older RMT: the user can also change
+  and delete columns, indexes and rows of its tables
 - SQLite 3: the directory of the database file exists, and the user of
   the process can write to it
 
@@ -1592,37 +1627,198 @@ STEPS:
 3. If the database does not exist, CreateDatabase(); on failure →
    database_unreachable. With SQLite 3 the database is the database
    file, and the new file gets the mode 0640.
-4. Read SchemaVersion(). It is the highest value of the column `version`
-   in the table `schema_migrations`.
-   a. Without that table, or without a row in it: create every table of
-      TYPES with its unique keys, and the table `schema_migrations` with
-      the one row `20261215164012`. The tables are made so that the
-      rules of INTERFACES for the engines apply.
-   b. With the value `20261215164012`: change nothing.
-   c. With any other value → unsupported_schema.
-5. End with the exit code 0.
+4. Call AcquireSetupLock(); if the result is busy → setup_running; on
+   failure → database_unreachable.
+5. Read SchemaVersions(); on failure → database_unreachable. The table
+   of schema steps below has the 41 versions of this Version. The two
+   versions `20260618151105` and `20260618160300` of RMT 2.28 are
+   accepted too, and they have no effect.
+   a. If a version is not one of these 43 → unsupported_schema.
+   b. Without a version, the database is new. If it already has a
+      table that TYPES names → incomplete_schema. In every other case,
+      create every table of TYPES with its unique keys. Then add one
+      row for each of the 41 versions to the table `schema_migrations`.
+      The command creates that table when it is not there. The tables
+      are made so that the rules of INTERFACES for the engines apply.
+      With PostgreSQL and SQLite 3, all of this is one transaction.
+   c. With all 41 versions: change nothing.
+   d. In every other case the database is one of an older RMT. If the
+      engine is not MariaDB, or the version `20180420145408` is not
+      there → incomplete_schema.
+   e. Apply each schema step whose version is not there, in the order
+      of the table. After each step, add its version to
+      `schema_migrations` and print `Schema step <version> applied.`;
+      if the database refuses a change of a step → schema_update_failed.
+6. Call ReleaseSetupLock(), also when step 5 ended with an error.
+7. End with the exit code 0.
 
-The schema version and the names of the tables and columns are the same
-with each engine.
+The schema versions and the names of the tables and columns are the
+same with each engine.
+
+With MariaDB, step 5b is not one transaction. A run that ends in the
+middle of it leaves tables without versions. The next run then ends
+with incomplete_schema. A person must delete the new database before a
+further run.
+
+The schema steps. They are the 41 steps of RMT 3.2.0, with its version
+numbers. A database of an older RMT is a MariaDB database, so the steps
+are for MariaDB. After all steps the database has the tables of TYPES
+and the table `hw_infos`.
+
+| No. | Version | Change |
+|---|---|---|
+| 1 | 20180420145408 | Creates the first tables of RMT. Every database of RMT has this version. |
+| 2 | 20181030125058 | products_extensions gets the column migration_extra (boolean), if it does not have it. Then the default of the column becomes false. |
+| 3 | 20181204130210 | systems loses the columns target, guid and secret. |
+| 4 | 20190102125933 | hw_infos gets the column instance_data (text). |
+| 5 | 20190118125927 | products gets the column friendly_version (string). |
+| 6 | 20190320120959 | systems gets a unique index on login. |
+| 7 | 20190717114051 | products loses the column friendly_name. |
+| 8 | 20200108120334 | hw_infos gets the column cloud_provider (string). systems gets the columns scc_registered_at (datetime) and scc_system_id (bigint). The table deregistered_systems is new, with id, scc_system_id (bigint, not null, unique index), created_at and updated_at. |
+| 9 | 20200205123840 | No change. RMT 3.2.0 writes the value false into migration_extra where the value is false already. |
+| 10 | 20200403075822 | Data: every Subscription with the kind `provisional` gets the kind `evaluation`. |
+| 11 | 20200715151211 | downloaded_files loses its index on checksum_type and checksum, if it has one. It gets an index on these two columns that is not unique. |
+| 12 | 20200723124836 | Data: where several rows of downloaded_files have the same local_path, all are deleted except the row with the highest id. Rows without a local_path stay. Then downloaded_files gets a unique index on local_path. |
+| 13 | 20200916104804 | Data: where several repositories have the same scc_id, each of them gets the scc_id none. Then repositories gets a unique index on scc_id. |
+| 14 | 20200916120607 | repositories gets the column friendly_id (string) with a unique index. Data, in the order of the ids: a Repository with an scc_id gets that number as friendly_id. A Repository without one gets a friendly_id that is made from its name (see below). |
+| 15 | 20211006102307 | activations gets the column subscription_id (bigint), with a foreign key to subscriptions. |
+| 16 | 20211017185107 | systems gets the column proxy_byos (boolean, default false). Data: every System gets the value false. |
+| 17 | 20220113074644 | Data: every Product with an id below 0 is deleted (see below). |
+| 18 | 20220405113737 | Data: every System gets the scc_registered_at none. |
+| 19 | 20220711134852 | systems gets the column system_token (string). |
+| 20 | 20220711143849 | systems loses the unique index on login. |
+| 21 | 20220711150340 | systems gets a unique index on login, password and system_token. |
+| 22 | 20220711152732 | systems gets an index on login and password. |
+| 23 | 20230717143633 | systems gets the columns system_information (json) and instance_data (string). |
+| 24 | 20230814105634 | systems.instance_data becomes a column of the kind text. Data: every System with a row in hw_infos gets a JSON object as system_information. Its members are cpus, sockets, hypervisor, arch, uuid and cloud_provider, with the values of that row. A value that is none or an empty text becomes the JSON value null. The System also gets the instance_data of that row. |
+| 25 | 20240111200053 | The table system_uptimes is new, with id, system_id (bigint, not null, foreign key to systems), online_at_day (date, not null), online_at_hours (24 bytes, not null), created_at and updated_at. It has a unique index on system_id and online_at_day. |
+| 26 | 20240129140413 | Data: the repositories with the scc_id 1963 and 1736 are deleted. |
+| 27 | 20240620111456 | Data: every Product with the cpe `cpe:/o:suse:res-ha-ltss:7` is deleted (see below). |
+| 28 | 20240711154147 | systems gets an index on system_token. |
+| 29 | 20240729103525 | systems gets the column proxy_byos_mode (integer, default 0). |
+| 30 | 20240821114908 | repositories.local_path and downloaded_files.local_path become columns of the kind string for 512 characters. |
+| 31 | 20250121104357 | systems gets the column pubcloud_reg_code (string). |
+| 32 | 20250319155325 | Data, in this order: every System with proxy_byos false and an instance_data that is not none gets the proxy_byos_mode 1. Every System with proxy_byos true gets 2. Every System without a proxy_byos_mode gets 0. |
+| 33 | 20251106161700 | The table profiles is new, with id, profile_type (string, not null), identifier (string, not null), data (text, not null), last_synced_at (timestamp), created_at and updated_at. It has a unique index on profile_type and identifier. |
+| 34 | 20251106164009 | The table system_profiles is new, with id, system_id (bigint, not null, index, foreign key to systems), profile_id (bigint, not null, index, foreign key to profiles), created_at and updated_at. It has a unique index on system_id and profile_id. |
+| 35 | 20251113142033 | Data: three products are deleted (see below). They are the products with the id 2934 or 2935 and the name `SUSE Linux Enterprise Server for SAP Applications`, and the Product with the id 2938 and the name `SUSE Linux Enterprise High Availability Extension`. |
+| 36 | 20260108092033 | systems gets an index on hostname. |
+| 37 | 20260626153118 | profiles.data becomes a column of the kind long text. |
+| 38 | 20260626153653 | systems loses the column proxy_byos, if it has it. |
+| 39 | 20260902112523 | systems gets an index on last_seen_at, if it does not have one. |
+| 40 | 20261127120000 | Data: every Profile whose data is not JSON text gets its data as one JSON string. The data `abc` becomes `"abc"`. |
+| 41 | 20261215164012 | Data: every System without a last_seen_at gets its created_at as last_seen_at. |
+
+The versions that a database of RMT has. The numbers are those of the
+table of steps:
+
+| Database of | Versions |
+|---|---|
+| RMT 2.25 | 1 to 32, 35 and 36 |
+| RMT 2.28 | 1 to 36, and the two versions `20260618151105` and `20260618160300` |
+| RMT 3.1.0 | 1 to 38 |
+| RMT 3.2.0 at the tag `v3.2.0` | 1 to 39 |
+| RMT 3.2.0 at the commit of the section Origin | 1 to 41 |
+
+A database does not always have the first versions without a gap, as
+the row of RMT 2.25 shows. For this reason step 5e looks at every
+version, not only at the highest one.
+
+Rules for the schema steps:
+
+- A step names an index by its table and its columns. The names of
+  indexes and of foreign keys are free.
+- A column can be none, unless the step says `not null`. A column has
+  no default, unless the step names one.
+- A step that adds a column gives it no value in the rows that exist.
+  A default applies to the rows that are created later.
+- A step that changes the kind of a column keeps its values, its
+  default and its `not null`.
+- A new table has the column `id` as its key. The database gives a new
+  row the next id. The table has the default character set and the
+  default collation of the database.
+- The columns created_at and updated_at of a new table are `not null`.
+- A foreign key of a step deletes no dependent row. The database
+  refuses to delete a row that such a key still names.
+- `Data` marks a change of rows.
+- The changes of one step are not one transaction. A step that failed
+  can leave a part of its changes.
+
+The kinds of columns in the table of steps:
+
+| Kind | Column of MariaDB |
+|---|---|
+| string | `varchar(255)` |
+| string for 512 characters | `varchar(512)` |
+| text | `text` |
+| long text | `longtext` |
+| integer | `int` |
+| bigint | `bigint` |
+| boolean | `boolean` |
+| datetime | `datetime` |
+| timestamp | `timestamp` |
+| date | `date` |
+| json | `json` |
+| 24 bytes | `binary(24)` |
+| id | `bigint` that counts up by itself, the primary key |
+| created_at and updated_at | `datetime` in step 8, and `datetime(6)` in the steps 25, 33 and 34 |
+
+The friendly_id of step 14 for a Repository without an scc_id:
+
+1. Take the name. Drop the white space at its ends. Replace every run
+   of white space with `-`. Remove every character that is not a
+   letter, a digit, `-` or `_`. Change capital letters to small
+   letters.
+2. If the result is empty, the Repository keeps the friendly_id none.
+3. If the result has the digits 0 to 9 only, or no Repository has it as
+   friendly_id, it is the friendly_id.
+4. In every other case, look at the repositories whose friendly_id is
+   the result, a `-` and a whole number. The friendly_id is the result,
+   a `-`, and the highest of these numbers plus 1. Without such a
+   Repository the number is 1.
+
+A schema step deletes a Product in this way. The changes for one
+Product are one transaction:
+
+1. If the Product has a Service: set scc_registered_at to none in every
+   System that has an Activation of the Service. Then delete the
+   Service.
+2. Delete the ProductPredecessor rows that have the Product as product
+   or as predecessor.
+3. Delete the Product.
+
+The database deletes the dependent rows of the Service and of the
+Product itself, as INTERFACES says. If the database refuses to delete
+the Product, the schema step fails. This can happen when a
+ProductExtension row still has the Product as root product.
 
 POSTCONDITIONS:
-- a second run changes nothing
-- the command deletes no row and no table
+- a run on a database with all 41 versions changes nothing
+- the command deletes no table and no row of `schema_migrations`
+- the command changes and deletes rows and columns of other tables only
+  as the schema steps say
+- a schema step that failed has no row in `schema_migrations`, and the
+  next run applies that step again from its start
+- two runs of this command never work on the tables of one database at
+  the same time
 - with SQLite 3, the database file belongs to the user of the process
 
 ERRORS:
 - bad_configuration: exit code 2
 - database_unreachable: exit code 1, one line on standard error with the
   message of the database
+- setup_running: exit code 1, with the line
+  `Another process sets up this database.` on standard error
 - unsupported_schema: exit code 1, with the line
-  `The database has the schema version <value>. This server needs 20261215164012. Update the database with RMT 3.2.0 first.`
+  `The database has the schema version <value>, which this server does not know.`
+  on standard error. `<value>` is the highest version that the server
+  does not know.
+- incomplete_schema: exit code 1, with the line
+  `The schema versions of the database are not complete, and this server cannot update it.`
   on standard error
-
-Open in this Version [?]: RMT 3.2.0 updates a database of every older
-RMT, in 41 steps. This Version takes over a database of RMT 3.2.0 only,
-which is a MariaDB database. A database that this command creates has
-one row in `schema_migrations`, so RMT 3.2.0 does not accept it as
-complete.
+- schema_update_failed: exit code 1, with the line
+  `The schema step <version> failed: <message of the database>` on
+  standard error
 
 ## BEHAVIOR: cleanup-uptime-tracking
 Constraint: required
@@ -3571,7 +3767,7 @@ WHEN:
 THEN:
   exit_code = 0
   the database `rmt` exists with every table of TYPES
-  the table schema_migrations has the one row `20261215164012`
+  the table schema_migrations has 41 rows, one for each schema version
 WHEN:
   the command runs again
 THEN:
@@ -3589,7 +3785,7 @@ THEN:
   exit_code = 0
   the file `/tmp/t/rmt.sqlite3` exists with the mode 0640
   the database has every table of TYPES
-  the table schema_migrations has the one row `20261215164012`
+  the table schema_migrations has 41 rows, one for each schema version
 
 ### EXAMPLE: database_setup_sqlite_without_directory (of: database-setup)
 GIVEN:
@@ -3611,23 +3807,182 @@ WHEN:
 THEN:
   exit_code = 0
   the database `rmt` exists with every table of TYPES
-  the table schema_migrations has the one row `20261215164012`
+  the table schema_migrations has 41 rows, one for each schema version
 WHEN:
   the command runs again
 THEN:
   exit_code = 0 and the database is unchanged
 
-### EXAMPLE: database_setup_on_older_schema (of: database-setup)
+### EXAMPLE: database_setup_of_release_3_2_0 (of: database-setup)
 GIVEN:
-  a database whose table schema_migrations has the highest version
-  `20251113142033`
+  a MariaDB database that RMT 3.2.0 at the tag `v3.2.0` made. Its table
+  schema_migrations has the versions of the steps 1 to 39.
+  the Profile P1 has the data `abc`, and the Profile P2 has the data
+  `{"a":1}`
+  the System A has no last_seen_at and the created_at
+  2026-10-01T08:00:00Z
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  stdout has the two lines `Schema step 20261127120000 applied.` and
+  `Schema step 20261215164012 applied.`, in this order
+  the data of P1 is `"abc"`, and the data of P2 is `{"a":1}`
+  last_seen_at of A is 2026-10-01T08:00:00Z
+  the table schema_migrations has all 41 versions
+WHEN:
+  the command runs again
+THEN:
+  exit_code = 0
+  stdout has no line, and the database is not changed
+
+### EXAMPLE: database_setup_of_rmt_2_28 (of: database-setup)
+GIVEN:
+  a MariaDB database that RMT 2.28 made. Its table schema_migrations
+  has the versions of the steps 1 to 36 and the two versions
+  `20260618151105` and `20260618160300`.
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  stdout has five lines, for the steps 37 to 41 in this order. The
+  first line is `Schema step 20260626153118 applied.`
+  the table schema_migrations has 43 rows: the 41 versions and the two
+  versions of RMT 2.28
+
+### EXAMPLE: database_setup_fills_gaps (of: database-setup)
+GIVEN:
+  a MariaDB database that RMT 2.25 made. Its table schema_migrations
+  has the versions of the steps 1 to 32, 35 and 36. The database has no
+  table profiles and no table system_profiles.
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  stdout has seven lines, for the steps 33, 34, 37, 38, 39, 40 and 41
+  in this order
+  the tables profiles and system_profiles exist
+  the table systems has no column proxy_byos
+  the table schema_migrations has all 41 versions
+
+### EXAMPLE: database_setup_makes_friendly_ids (of: database-setup)
+GIVEN:
+  a MariaDB database that RMT 2.4.0 made. Its table schema_migrations
+  has the versions of the steps 1 to 7.
+  four repositories with the ids 1 to 4:
+  1: scc_id 2707, name `SLES15-Pool`
+  2: no scc_id, name `My Repo`
+  3: no scc_id, name `My  Repo!`
+  4: no scc_id, name `+++`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the friendly_id of repository 1 is `2707`, of repository 2 `my-repo`,
+  and of repository 3 `my-repo-1`
+  repository 4 has no friendly_id
+  the table schema_migrations has all 41 versions
+
+### EXAMPLE: database_setup_moves_hardware_information (of: database-setup)
+GIVEN:
+  a MariaDB database that RMT 2.13 made. Its table schema_migrations
+  has the versions of the steps 1 to 22.
+  the System A has a row in hw_infos. The row has cpus 2, sockets 1,
+  an empty text as hypervisor and the arch `x86_64`. It has the uuid
+  `f0cbec5c-4fc5-4d86-b0a4-b3e4b2a8a7a1`, no cloud_provider and the
+  instance_data `<document>i-1</document>`.
+  the System B has no row in hw_infos
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  system_information of A is a JSON object with these members: cpus 2,
+  sockets 1, hypervisor null, arch "x86_64", uuid
+  "f0cbec5c-4fc5-4d86-b0a4-b3e4b2a8a7a1" and cloud_provider null
+  instance_data of A is `<document>i-1</document>`, and proxy_byos_mode
+  of A is 1
+  B has no system_information and no instance_data, and
+  proxy_byos_mode of B is 0
+  the table hw_infos still has the row of A
+
+### EXAMPLE: database_setup_deletes_obsolete_product (of: database-setup)
+GIVEN:
+  a MariaDB database that RMT 2.23 made. Its table schema_migrations
+  has the versions of the steps 1 to 32.
+  the Product 2934 has the name
+  `SUSE Linux Enterprise Server for SAP Applications` and a Service
+  the System A has an Activation of that Service, and scc_registered_at
+  of A is 2025-06-01T08:00:00Z
+  the Product 2938 has the name `Another Product`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 0
+  the database has no Product 2934 and no Service of it
+  A has no Activation, and scc_registered_at of A is none
+  the Product 2938 is still there
+
+### EXAMPLE: database_setup_unknown_version (of: database-setup)
+GIVEN:
+  a MariaDB database with all 41 versions. Its table schema_migrations
+  also has the version `20270301120000`.
 WHEN:
   the command `rmt-server database-setup` runs
 THEN:
   exit_code = 1
   stderr contains
-  `The database has the schema version 20251113142033. This server needs 20261215164012. Update the database with RMT 3.2.0 first.`
-  the database is unchanged
+  `The database has the schema version 20270301120000, which this server does not know.`
+  the database is not changed
+
+### EXAMPLE: database_setup_incomplete_postgresql (of: database-setup)
+GIVEN:
+  a PostgreSQL database with the tables of TYPES. Its table
+  schema_migrations has the versions of the steps 1 to 40.
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 1
+  stderr contains
+  `The schema versions of the database are not complete, and this server cannot update it.`
+  the database is not changed
+
+### EXAMPLE: database_setup_tables_without_versions (of: database-setup)
+GIVEN:
+  a MariaDB database with the table systems and without the table
+  schema_migrations
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 1
+  stderr contains
+  `The schema versions of the database are not complete, and this server cannot update it.`
+  the database is not changed
+
+### EXAMPLE: database_setup_step_fails (of: database-setup)
+GIVEN:
+  a MariaDB database that RMT 2.25 made. Its table schema_migrations
+  has the versions of the steps 1 to 32, 35 and 36.
+  a person created a table with the name profiles in that database
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 1
+  stderr has a line that starts with
+  `The schema step 20251106161700 failed: `
+  stdout has no line
+  the table schema_migrations has the same rows as before
+
+### EXAMPLE: database_setup_while_another_runs (of: database-setup)
+GIVEN:
+  a MariaDB database `rmt` that RMT 3.2.0 at the tag `v3.2.0` made
+  another session of the database server has the named lock
+  `1621337978320771095`
+WHEN:
+  the command `rmt-server database-setup` runs
+THEN:
+  exit_code = 1
+  stderr contains `Another process sets up this database.`
+  the database is not changed
 
 ### EXAMPLE: uptime_cleanup (of: cleanup-uptime-tracking)
 GIVEN:
@@ -3741,7 +4096,7 @@ The first word:
 | Word | Effect |
 |---|---|
 | serve, or no word | The server (see serve) |
-| database-setup | Creates the database and its tables, then ends (see database-setup) |
+| database-setup | Creates the database and its tables, or updates the database of an older RMT, then ends (see database-setup) |
 | cleanup-uptime-tracking | Deletes old uptime data, then ends |
 | cleanup-profiles | Deletes profiles without a system, then ends |
 
@@ -4003,7 +4358,7 @@ Output streams:
 
 | Stream | Content |
 |---|---|
-| standard output | The log (see write-log), and the lines of cleanup-profiles |
+| standard output | The log (see write-log), and the lines of database-setup and cleanup-profiles |
 | standard error | The one line of a start error |
 
 Exit codes:
@@ -4011,7 +4366,7 @@ Exit codes:
 | Code | Meaning |
 |---|---|
 | 0 | serve: shutdown after SIGTERM or SIGINT. Other command words: the work is done |
-| 1 | The address is in use, the database cannot be reached, or the schema is not supported |
+| 1 | The address is in use, the database cannot be reached, or database-setup ended with one of its errors |
 | 2 | The command line, the variable PORT or the configuration file is wrong |
 
 Declarations for the deployment template backend-service:

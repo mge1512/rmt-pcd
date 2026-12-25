@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.15.0. The section Origin now says that the commit is 251 commits after the tag v3.2.0. A translation has nothing to change. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.14.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.13.0. DEPLOYMENT covers the manual page now. A translation writes rmt-cli.8 new from this specification, and it does not copy the page of RMT 3.2.0. The maintainer decided this (question 13 of the interview). The page is in section 8, as in RMT 3.2.0 (answer "A" of 2026-12-25). The table for the template declares this as a conflict, because the template asks for section 1.
 - 2026-12-25: Version 4.12.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
