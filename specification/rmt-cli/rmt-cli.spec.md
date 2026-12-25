@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.1.0
+Version:      4.1.1
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -2509,9 +2509,13 @@ STEPS:
    `Credentials file (/etc/zypp/credentials.d/SCCcredentials) is not readable by user '<user>'`
    and `Run as root or adjust the permissions.`
 6. If the configuration file has no key `database` → no_database.
-7. When the process gets the signal SIGINT while a command runs →
-   interrupted. The signal SIGTERM ends the process at once, without a
-   message.
+7. When the process gets the signal SIGINT or SIGTERM while a command
+   runs, the command stops at once. The cleanup steps of the behaviors
+   that are in work still run: step 4 of mirror-one-repository, step 4
+   of verify-signature and step 3 of run-locked. After that:
+   a. after SIGINT → interrupted.
+   b. after SIGTERM the process writes no message and ends by the
+      signal. A shell shows the exit status 143 for it.
 
 RMT_TEST_ROOT. When this environment variable has a value, it names a
 directory. rmt-cli then puts this directory in front of every absolute
@@ -4886,6 +4890,37 @@ THEN:
   exit_code = 0
   rmt-cli wrote files below `T` only
 
+### EXAMPLE: startup_sigterm_during_mirror (of: start-up)
+GIVEN:
+  the test server sends no answer for
+  `/test/server/15.6/x86_64/update/x86_64/alpha-1.0-1.x86_64.rpm` before
+  the process ended
+WHEN:
+  `rmt-cli mirror repository 2000` runs, and the process gets the signal
+  SIGTERM after the test server got the request for that file
+THEN:
+  the process ends by the signal SIGTERM
+  stderr is empty
+  the directory `R200/.tmp_metadata` does not exist
+  a run of `rmt-cli mirror repository 2000` right after it has the
+  exit_code 0
+
+### EXAMPLE: startup_sigint_during_mirror (of: start-up)
+GIVEN:
+  the test server sends no answer for
+  `/test/server/15.6/x86_64/update/x86_64/alpha-1.0-1.x86_64.rpm` before
+  the process ended
+WHEN:
+  `rmt-cli mirror repository 2000` runs, and the process gets the signal
+  SIGINT after the test server got the request for that file
+THEN:
+  the error is interrupted
+  stderr is:
+    an empty line
+    `Interrupted! You might need to rerun this command to have a consistent state.`
+  exit_code = 1
+  the directory `R200/.tmp_metadata` does not exist
+
 ### EXAMPLE: configuration_mirror_sources (of: load-configuration)
 GIVEN:
   `T/etc/rmt.conf` has `mirroring.mirror_src: true`
@@ -5575,7 +5610,7 @@ template in the points below:
 | PERSISTENCE | none, or local files | The database of the Configuration. With SQLite 3 it is a local file, which the template supports. With MariaDB and PostgreSQL it is on a database server. |
 | RUNTIME-DEPS | none beyond packaged shared libraries | The program `gpg` |
 | IDEMPOTENT | the same input gives the same output | True for the commands that only read. The other commands change the database and the mirror directory, and their output has times and counts. |
-| SIGNAL-HANDLING | clean exit on SIGTERM and SIGINT | SIGINT: one message, exit code 1. SIGTERM: the process ends at once. In both cases a later run does the work again. |
+| SIGNAL-HANDLING | clean exit on SIGTERM and SIGINT | Both signals stop the command, and the cleanup steps run (see start-up). SIGINT: one message, exit code 1. SIGTERM: no message, and the process ends by the signal. RMT 3.2.0 does the same. In both cases a later run does the work again. |
 
 This specification does not cover these parts of the package of RMT
 3.2.0:

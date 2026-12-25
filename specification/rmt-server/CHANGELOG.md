@@ -1,5 +1,6 @@
 # Changelog of rmt-server.spec.md
 
+- 2026-12-25: Version 4.1.1. No change of content. The Version follows rmt-cli.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.1.0. BEHAVIOR export-metrics is marked as a TODO for a later Version, as the maintainer decided (question 1 of the interview). A translation leaves the behavior out until the note is removed. Until then the server reads scc.metrics and does nothing with it. The metrics address, the other metrics and the use of metrics.job_name stay open. The list of differences from RMT 3.2.0 has this point as number 8.
 - 2026-12-25: Version 4.0.1. BEHAVIOR serve: the server opens at most web_server.workers times database.pool database connections. The earlier text named web_server.max_threads for this limit, which was an error. A request waits up to 5 seconds for a free connection, as in RMT 3.2.0, and web_server.min_threads has no effect, as the maintainer decided. The open point of serve is closed, and the example server_database_connection_limit is new.
 - 2026-12-25: Version 4.0.0. The maintainer set the Version to 4.0.0. Only the META field Version changed, and the content is that of Version 3.3.0.

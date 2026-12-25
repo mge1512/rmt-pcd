@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.1.1. BEHAVIOR start-up, step 7: after the signals SIGINT and SIGTERM the cleanup steps of mirror-one-repository, verify-signature and run-locked still run. After SIGTERM the process writes no message and ends by the signal. The earlier text said that SIGTERM ends the process at once, which was an error of the derivation from RMT 3.2.0. Two examples are new, and the row SIGNAL-HANDLING of the template table follows the step.
 - 2026-12-25: Version 4.1.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.0.1. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.
 - 2026-12-25: Version 4.0.0. The maintainer set the Version to 4.0.0. Only the META field Version changed, and the content is that of Version 3.3.0.
