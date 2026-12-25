@@ -38,7 +38,7 @@ change of these types must be made in both files.
 | Step | Content | State |
 |---|---|---|
 | 1 | The specifications as derived from RMT 3.2.0, with MariaDB as the database | Version 3.2.0 of both specifications |
-| 2 | MariaDB, PostgreSQL or SQLite 3 as the database | Version 3.3.0 of both specifications |
+| 2 | MariaDB, PostgreSQL or SQLite 3 as the database | Version 4.0.0 of both specifications |
 | 3 | The public cloud plug-ins of RMT | not started |
 
 ## Not covered
