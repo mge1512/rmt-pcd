@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.6.0
+Version:      4.7.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -63,7 +63,8 @@ This specification differs from RMT 3.2.0 in these points:
    the exit code 1. This specification defines the text of that line
    where it names such a failure.
 6. The environment variable `RMT_TEST_ROOT` is new. A test uses it to
-   put every file of rmt-cli below a test directory (see start-up).
+   put every file of rmt-cli below a test directory (see start-up). A
+   process that starts as the user root ignores the variable.
 7. The database can be a MariaDB, a PostgreSQL or an SQLite 3 database,
    and the command lock works with each of them (see INTERFACES). RMT
    3.2.0 supports MariaDB. With another adapter it runs as an
@@ -2538,9 +2539,14 @@ directory. rmt-cli then puts this directory in front of every absolute
 path of this specification. These are the paths of the configuration
 file, the credentials file, the mirror directory, the directory `suma`
 and the file `system_uuid`. The variable is for tests only, and it
-changes nothing else. The messages with `/etc/rmt.conf` in their text keep that text.
-The variable does not change the path of a database file or of the
-socket file of a database server.
+changes nothing else. The messages with `/etc/rmt.conf` in their text
+keep that text. The variable does not change the path of a database
+file or of the socket file of a database server.
+
+A process that starts as the user root ignores the variable. It works
+with the paths of this specification, and it writes no message about
+the variable. So no environment variable moves the files of a run with
+the rights of root.
 
 POSTCONDITIONS:
 - from step 3 on, the process does not run as root
@@ -3773,7 +3779,7 @@ ERRORS:
 - [observable] a System with an scc_system_id leaves a DeregisteredSystem with that value when rmt-cli removes it (binds: delete-system)
 - [observable] every line of a table has the same length (binds: render-table)
 - [observable] `clean packages` never removes a file that the current metadata of its repository names (binds: clean-packages)
-- [observable] the only environment variables that change the behavior of rmt-cli are LOG_TO_JOURNALD and RMT_TEST_ROOT (binds: write-log, start-up)
+- [observable] the only environment variables that change the behavior of rmt-cli are LOG_TO_JOURNALD and RMT_TEST_ROOT; RMT_TEST_ROOT changes nothing for a process that starts as the user root (binds: write-log, start-up)
 - [implementation] rmt-cli has at most 4 transfers open at the same time (binds: download-files)
 - [implementation] a download is written to a temporary file first and then moved to its place (binds: download-files)
 - [implementation] rmt-cli reads and deletes systems in groups of 500, and it sends them to SCC in batches of 50 (binds: systems-purge, systems-scc-sync)
@@ -4912,6 +4918,19 @@ THEN:
   exit_code = 0
   rmt-cli wrote files below `T` only
 
+### EXAMPLE: startup_test_root_ignored_for_root (of: start-up)
+GIVEN:
+  the process starts as the user root, on a host with the user `_rmt`
+  and the group `nginx`
+  `RMT_TEST_ROOT` is `T`, and `T/etc/rmt.conf` has no key `database`
+  the file `/etc/rmt.conf` of the host has the settings of the test
+  database
+WHEN:
+  `rmt-cli version`
+THEN:
+  exit_code = 0
+  stdout is the Version of this specification
+
 ### EXAMPLE: startup_sigterm_during_mirror (of: start-up)
 GIVEN:
   the test server sends no answer for
@@ -5600,7 +5619,7 @@ Environment variables:
 | Variable | Effect |
 |---|---|
 | LOG_TO_JOURNALD | A value that is not empty selects the journal format of the log (see write-log) |
-| RMT_TEST_ROOT | For tests: a directory in front of every absolute path (see start-up) |
+| RMT_TEST_ROOT | For tests: a directory in front of every absolute path (see start-up). A process that starts as root ignores it. |
 
 Output streams:
 
@@ -5662,7 +5681,7 @@ template in the points below:
 | EXIT-CODE-ERROR, EXIT-CODE-INVOCATION | 1 for a logical error, 2 for a wrong invocation | 1 for both, 2 for the database, 3 for the SCC credentials, as RMT 3.2.0 has them |
 | STREAM-DIAGNOSTICS, STREAM-OUTPUT | diagnostics on standard error, results on standard output | The log, with its warnings, goes to standard output. |
 | CONFIG-ENV-VARS | forbidden | LOG_TO_JOURNALD selects the format of the log. The units of RMT 3.2.0 set it. |
-| TEST-INJECTION | one declared environment variable | RMT_TEST_ROOT |
+| TEST-INJECTION | one declared environment variable | RMT_TEST_ROOT. A process that starts as root ignores it. |
 | PRESET-SYSTEM | systemd-style presets | None. The settings come from the file `/etc/rmt.conf`, which rmt-server reads too. |
 | PERSISTENCE | none, or local files | The database of the Configuration. With SQLite 3 it is a local file, which the template supports. With MariaDB and PostgreSQL it is on a database server. |
 | RUNTIME-DEPS | none beyond packaged shared libraries | The program `gpg` |
