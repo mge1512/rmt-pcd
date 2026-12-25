@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.2.0
+Version:      4.3.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -81,6 +81,9 @@ This specification differs from RMT 3.2.0 in these points:
 8. The server does not export metrics. The behavior export-metrics is a
    TODO for a later Version. RMT 3.2.0 exports metrics when
    `scc.metrics.enabled` is true.
+9. The server compares the password of a System exactly. RMT 3.2.0
+   ignores the case of the letters A to Z in the password, because its
+   database compares text that way.
 
 ## TYPES
 
@@ -560,15 +563,19 @@ Every behavior of this specification has the same result with each
 engine. The engines do not agree by themselves in the points below.
 The server makes sure that these rules apply with each engine:
 
-1. Text comparison. Every comparison of text in the database ignores
-   the case of the letters A to Z. This applies to a lookup by a text
+1. Text comparison. A comparison of text in the database ignores the
+   case of the letters A to Z. This applies to a lookup by a text
    value, to a unique key, to a test for "contains" or "starts with",
-   and to an ordering. The lookups of this specification are by login
-   and password, by system token, by registration code, by product
-   identifier, and by profile type and identifier. MariaDB does this
-   with the collations of the tables of RMT 3.2.0. How other letters
-   compare, and how spaces at the end of a text compare, is not
-   defined.
+   and to an ordering. The lookups of this specification are by login,
+   by registration code, by product identifier, and by profile type and
+   identifier. MariaDB does this with the collations of the tables of
+   RMT 3.2.0. How other letters compare, and how spaces at the end of a
+   text compare, is not defined.
+   Two comparisons are exact, character by character: the comparison
+   of the password and the comparison of the system token of a System
+   in authenticate-system. The unique key of login, password and
+   system_token of the table systems is not exact. It ignores the case
+   of the letters A to Z in all three values.
 2. Ordering. An ordering by a column puts the rows without a value
    first.
 3. Timestamps. The database keeps a Timestamp in UTC, with whole
@@ -1795,7 +1802,9 @@ STEPS:
 1. Read the login and the password from the header `Authorization`; if
    the header is absent or has no Basic credentials → no_credentials.
 2. Find the systems with this login and this password, in the order of
-   their ids. If there is none, write
+   their ids. The login is compared as rule 1 of the Database says,
+   without the case of the letters A to Z. The password is compared
+   exactly. If there is none, write
    `Could not find system with login "<login>"` to the log, level info
    → invalid_credentials.
 3. In the mode that accepts duplicates, with more than one System: the
@@ -1806,14 +1815,19 @@ STEPS:
       `System with login "<login>" authenticated without token header`
       to the log, level info.
    b. The request has the header, and a System has the value of the
-      header as its system_token: that System. An empty header value
+      header as its system_token: that System. This comparison is
+      exact. An empty header value
       matches a System without a system_token. Write
       `System with login "<login>" authenticated with token "<value>"`
       to the log, level info.
    c. In every other case, create a copy of the first System. The copy
       has all values of the first System, a new id, created_at Now(),
       and the value of the header as its system_token. It has a copy of
-      every Activation of the first System. Write
+      every Activation of the first System. If the Write of the copy
+      gives UniqueViolation → token_conflict. The unique key ignores
+      the case of letters. So this happens when the value of the header
+      and the system_token of one of these systems differ only in the
+      case of letters. After the Write, write
       `System with login "<login>" (ID <new id>) authenticated and duplicated from ID <first id> due to token mismatch`
       to the log, level info. The copy is the System.
 5. If the header `User-Agent` starts with `zypp`, in any case of
@@ -1842,6 +1856,9 @@ ERRORS:
   `WWW-Authenticate: Basic realm="RMT API"`, content type text/plain,
   body `HTTP Basic: Access denied.` and a line break
 - invalid_credentials: status 401, message M01
+- token_conflict: status 422, body
+  `{"status":422,"error":"Unprocessable Content"}`. RMT 3.2.0 gives the
+  same answer.
 
 ## BEHAVIOR/INTERNAL: authenticate-subscription
 Constraint: required
@@ -3123,15 +3140,38 @@ WHEN:
 THEN:
   the status is 404, the error not_found
 
-### EXAMPLE: credentials_in_other_case (of: authenticate-system)
+### EXAMPLE: login_in_other_case (of: authenticate-system)
 GIVEN:
   the test database, on each of the three engines
 WHEN:
   a client sends `GET /connect/systems/activations` with the login
-  `scc_S1` and the password `PW1`
+  `scc_S1` and the password `pw1`
 THEN:
   the status is 200
   the body lists the activations of S1
+
+### EXAMPLE: password_in_other_case (of: authenticate-system)
+GIVEN:
+  the test database, on each of the three engines
+WHEN:
+  a client sends `GET /connect/systems/activations` with the login
+  `SCC_s1` and the password `PW1`
+THEN:
+  the status is 401
+  the body is the error
+  `{"type":"error","error":"Invalid system credentials","localized_error":"Invalid system credentials"}`
+
+### EXAMPLE: token_in_other_case (of: authenticate-system)
+GIVEN:
+  the test database, on each of the three engines, and S1 has the
+  system_token `t-1`
+WHEN:
+  a client sends `GET /connect/systems/activations` with the
+  credentials of S1 and the header `System-Token: T-1`
+THEN:
+  the status is 422, the error token_conflict
+  the body is `{"status":422,"error":"Unprocessable Content"}`
+  the database has no new System
 
 ### EXAMPLE: clone_gets_own_system (of: authenticate-system)
 GIVEN:

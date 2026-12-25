@@ -1,5 +1,6 @@
 # Changelog of rmt-cli.spec.md
 
+- 2026-12-25: Version 4.3.0. INTERFACE Database, rule 1: two sentences say that rmt-server compares the password and the system token of a System exactly, and that rmt-cli does not compare these values. No behavior of rmt-cli changed.
 - 2026-12-25: Version 4.2.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version. The units of rmt-cli want rmt-server.service as before.
 - 2026-12-25: Version 4.1.1. BEHAVIOR start-up, step 7: after the signals SIGINT and SIGTERM the cleanup steps of mirror-one-repository, verify-signature and run-locked still run. After SIGTERM the process writes no message and ends by the signal. The earlier text said that SIGTERM ends the process at once, which was an error of the derivation from RMT 3.2.0. Two examples are new, and the row SIGNAL-HANDLING of the template table follows the step.
 - 2026-12-25: Version 4.1.0. No change of content. The Version follows rmt-server.spec.md, because both specifications always have the same Version.

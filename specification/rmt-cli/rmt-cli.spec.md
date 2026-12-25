@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.2.0
+Version:      4.3.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -619,6 +619,8 @@ rmt-cli makes sure that these rules apply with each engine:
    with the collations of the tables of RMT 3.2.0. How other letters
    compare, and how spaces at the end of a text compare, is not
    defined.
+   rmt-server compares two values exactly, the password and the system
+   token of a System. rmt-cli does not compare these two values.
 2. Ordering. An ordering by a column puts the rows without a value
    first.
 3. Timestamps. The database keeps a Timestamp in UTC, with whole
