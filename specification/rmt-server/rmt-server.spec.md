@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.5.0
+Version:      4.6.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -66,9 +66,11 @@ This specification differs from RMT 3.2.0 in these points:
    `database-setup`, `cleanup-uptime-tracking` and `cleanup-profiles`.
    RMT 3.2.0 runs them through the task runner of its framework.
 4. The server takes the path of the configuration file and its listen
-   address as arguments. No environment variable changes its behavior.
-   RMT 3.2.0 reads the variables PORT and LOG_TO_JOURNALD. The server
-   always writes the log format that RMT 3.2.0 writes with LOG_TO_JOURNALD.
+   address as arguments. RMT 3.2.0 takes the host of the listen address
+   as an option of its start command. The server reads the environment
+   variables PORT and LOG_TO_JOURNALD as RMT 3.2.0 does. A value of PORT
+   that is no port number is an error. RMT 3.2.0 then listens on a port
+   that the operating system selects.
 5. The check for required parameters reads the parameters of the request
    only. RMT 3.2.0 also looks into a parameter with the name `payload`.
 6. The message for extensions that cannot be migrated separates its
@@ -481,7 +483,7 @@ ErrorBody := {
 ServerArguments := {
   command: string,                    // serve, database-setup, cleanup-uptime-tracking or cleanup-profiles
   config:  string,                    // default "/etc/rmt.conf"
-  listen:  string                     // default "127.0.0.1:4224"; for serve only
+  listen:  string or none             // for serve only; without it: 127.0.0.1 and the port of the variable PORT, or 4224
 }
 ```
 
@@ -1498,6 +1500,7 @@ The server process. It is the default command of the binary.
 INPUTS:
 ```
 arguments: ServerArguments
+the environment variables PORT and LOG_TO_JOURNALD
 ```
 
 OUTPUTS:
@@ -1513,16 +1516,22 @@ STEPS:
    has another form or an unknown name, or the command word is unknown →
    bad_arguments.
 2. Run load-configuration; on failure → bad_configuration.
-3. Write `RMT version <Version>` to the log, level info.
-4. Listen on the address of `listen`; on failure → cannot_listen.
-5. Answer requests as route-request says. The server handles up to
+3. If write-log uses the journal format, write `RMT version <Version>`
+   to the log, level info. In the other format the server does not
+   write this line.
+4. The listen address is the argument `listen`. Without this argument
+   it is `127.0.0.1` with the port of the environment variable `PORT`.
+   When `PORT` is not set or is empty, the port is 4224. If the value
+   of `PORT` is used and is not an integer from 1 to 65535 → bad_port.
+5. Listen on the listen address; on failure → cannot_listen.
+6. Answer requests as route-request says. The server handles up to
    web_server.workers times web_server.max_threads requests at the same
    time. It opens at most web_server.workers times database.pool
    database connections. A request that needs a connection waits for a
    free one. If no connection is free after 5 seconds, the request ends
    as an unexpected failure of route-request, with the status 500. The
    setting web_server.min_threads has no effect.
-6. On the signal SIGTERM or SIGINT: accept no new connection, finish the
+7. On the signal SIGTERM or SIGINT: accept no new connection, finish the
    requests that are in work, and end with the exit code 0.
 
 POSTCONDITIONS:
@@ -1536,6 +1545,8 @@ ERRORS:
   argument
 - bad_configuration: exit code 2, the message of load-configuration on
   standard error
+- bad_port: exit code 2, one line on standard error that names the
+  variable PORT and its value
 - cannot_listen: exit code 1, one line on standard error that names the
   address
 
@@ -2371,6 +2382,7 @@ INPUTS:
 ```
 level:   debug | info | warn | error | fatal
 message: string
+the environment variable LOG_TO_JOURNALD
 ```
 
 OUTPUTS:
@@ -2386,9 +2398,22 @@ STEPS:
    letters: debug, info, warn, error, fatal or any. Another value, or no
    value, is debug.
 2. Leave out a message with a level below the log level.
-3. Write `<N>LEVEL: message` and a line break to standard output. LEVEL
-   is the level in capital letters. N is 7 for debug, 6 for info, 4 for
-   warn, 3 for error and 2 for fatal.
+3. When the environment variable `LOG_TO_JOURNALD` has a value that is
+   not empty, the journal format is used. Write `<N>LEVEL: message` and
+   a line break to standard output. LEVEL is the level in capital
+   letters. N is 7 for debug, 6 for info, 4 for warn, 3 for error and 2
+   for fatal.
+4. In every other case, write
+   `L, [YYYY-MM-DDTHH:MM:SS.ffffff #PID] LEVEL -- : message` and a line
+   break to standard output. L is the first letter of LEVEL. The time
+   is the local time with six digits for the fraction of the second.
+   PID is the number of the process. LEVEL is as wide as five
+   characters, with spaces in front of a shorter one.
+
+Example of step 4: `I, [2026-12-25T10:00:00.123456 #4711]  INFO -- : Authenticated with token`
+
+The two formats are those of RMT 3.2.0 and of rmt-cli. The units of
+DEPLOYMENT set `LOG_TO_JOURNALD=1`.
 
 POSTCONDITIONS:
 - the server writes no log file. The service manager collects standard
@@ -2451,7 +2476,7 @@ ERRORS:
 - [observable] the server sends no request to another host
 - [observable] no log line has a password, a registration code or a system token (binds: write-log)
 - [observable] no answer has a password or a registration code; the SystemResponse of the System of the request is the one exception, with its own password (binds: error-response)
-- [observable] no environment variable changes the behavior of the server; its settings come from its arguments and from the configuration file
+- [observable] two environment variables change the behavior of the server, PORT and LOG_TO_JOURNALD; its other settings come from its arguments and from the configuration file (binds: serve, write-log)
 - [observable] health-status answers without the database (binds: health-status)
 - [implementation] system_information is always the text of a JSON object
 - [implementation] the database has an index for each lookup of this specification: systems by login and password, by system_token, by hostname and by last_seen_at; activations by system; products_extensions by product, by extension and by root product
@@ -2469,7 +2494,8 @@ every request is `https://rmt.example.com`. The ApiVersion is v4 unless an
 example gives an Accept header. System tokens are in use. "The request of
 S1" is a request with the Basic credentials of the System S1 and the
 header `User-Agent: SUSEConnect-ng/1.2`. A message is shown between
-backticks, which are not part of it.
+backticks, which are not part of it. The environment variable
+`LOG_TO_JOURNALD` is `1`, and `PORT` is not set.
 
 Products. Each has a Service with the id of the Product:
 
@@ -3342,6 +3368,31 @@ THEN:
   with SQLite 3, where no database server exists, only the status is
   compared
 
+### EXAMPLE: server_port_from_environment (of: serve)
+GIVEN:
+  a configuration file `/tmp/rmt.conf` for the test database
+  the environment variable `PORT` is `4300`
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf` runs
+THEN:
+  `GET http://127.0.0.1:4300/api/health/status` has the status 200
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf listen=127.0.0.1:4301`
+  runs with the same variable
+THEN:
+  `GET http://127.0.0.1:4301/api/health/status` has the status 200
+  the process does not listen on the port 4300
+
+### EXAMPLE: server_with_wrong_port_variable (of: serve)
+GIVEN:
+  a configuration file `/tmp/rmt.conf` for the test database
+  the environment variable `PORT` is `abc`
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf` runs
+THEN:
+  exit_code = 2
+  stderr contains `PORT` and `abc`
+
 ### EXAMPLE: server_with_unknown_argument (of: serve)
 GIVEN:
   nothing
@@ -3560,6 +3611,20 @@ WHEN:
 THEN:
   standard output has the one line `<3>ERROR: disk is full`
 
+### EXAMPLE: log_without_journal_format (of: write-log)
+GIVEN:
+  a configuration file `/tmp/rmt.conf` for the test database
+  the environment variable `LOG_TO_JOURNALD` is not set
+WHEN:
+  the command `rmt-server config=/tmp/rmt.conf` runs, and S1 sends
+  `GET /connect/systems/activations` without a header `System-Token`
+THEN:
+  the log has a line that starts with `I, [`, then has a time, ` #`,
+  the number of the process and `]`, and ends with
+  `  INFO -- : System with login "SCC_s1" authenticated without token header`
+  no log line starts with `<`
+  no log line has the text `RMT version`
+
 ## DEPENDENCIES
 
 The server needs one database at run time, by `database.adapter` of the
@@ -3613,7 +3678,14 @@ Arguments:
 | Argument | Default | Meaning |
 |---|---|---|
 | config=PATH | /etc/rmt.conf | The configuration file |
-| listen=HOST:PORT | 127.0.0.1:4224 | The address of the server, for serve only |
+| listen=HOST:PORT | 127.0.0.1, with the port of `PORT` or 4224 | The address of the server, for serve only |
+
+The server reads two environment variables, as RMT 3.2.0 does:
+
+| Variable | Effect |
+|---|---|
+| PORT | The port of the listen address, when the argument `listen` is absent (see serve) |
+| LOG_TO_JOURNALD | With a value that is not empty, the log has the journal format (see write-log) |
 
 The configuration file `/etc/rmt.conf` is a YAML file. The package
 installs it with the owner `_rmt`, the group `root` and the mode 0640,
@@ -3737,6 +3809,10 @@ need no unit.
 `cleanup-profiles` has no unit. An administrator runs it when needed.
 The units that run rmt-cli are in the specification of rmt-cli.
 
+The three service units set the environment variable
+`LOG_TO_JOURNALD=1`. In RMT 3.2.0, `rmt-server.service` and
+`rmt-server-migration.service` set it.
+
 The services run as the user `_rmt` with the group `nginx`. The package
 creates the user as a system user without a login shell, and the group
 when it does not exist. The units of RMT 3.2.0 limit the services with
@@ -3797,7 +3873,7 @@ Exit codes:
 |---|---|
 | 0 | serve: shutdown after SIGTERM or SIGINT. Other command words: the work is done |
 | 1 | The address is in use, the database cannot be reached, or the schema is not supported |
-| 2 | The command line or the configuration file is wrong |
+| 2 | The command line, the variable PORT or the configuration file is wrong |
 
 Declarations for the deployment template backend-service:
 
@@ -3805,8 +3881,8 @@ Declarations for the deployment template backend-service:
 |---|---|
 | CONFIG-METHOD | The configuration file is `/etc/rmt.conf`, in YAML. It is the file of RMT 3.2.0, and rmt-cli reads it too. The argument `config=PATH` names another file. |
 | CONFIG-METHOD, key=value-args | `config=PATH`, `listen=HOST:PORT`, and the four command words of the table above |
-| CONFIG-ENV-VARS | The server reads no environment variable for its behavior |
-| HTTP-ENDPOINTS | 127.0.0.1:4224. The routes are in the table of route-request. An operator who sets `listen` to another address puts a TLS endpoint in front of it. |
+| CONFIG-ENV-VARS | Conflict with the template, which forbids them. The server reads PORT and LOG_TO_JOURNALD, as RMT 3.2.0 does. An administrator or a unit that sets them for RMT 3.2.0 gets the same result. |
+| HTTP-ENDPOINTS | 127.0.0.1:4224, or another port with PORT. The routes are in the table of route-request. An operator who sets `listen` to another address puts a TLS endpoint in front of it. |
 | NETWORK-CALLS | The connection to the database server, with MariaDB and PostgreSQL. The server sends no other request. |
 | SERVICE-USER | `_rmt`, with the group `nginx`, as RMT 3.2.0 has it |
 | FILE-MODIFICATION | None, with one exception: the database file with SQLite 3 |
