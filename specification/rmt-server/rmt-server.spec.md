@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   backend-service
-Version:      4.15.0
+Version:      4.16.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -107,6 +107,9 @@ This specification differs from RMT 3.2.0 in these points:
     of its framework. In schema step 14, an existing friendly_id that
     starts with the new id and a `-` and does not end with a number is
     ignored. RMT 3.2.0 stops there with an internal error.
+12. The command `database-copy` is new. It copies the rows of all
+    tables into a new database, also into one of another engine. RMT
+    3.2.0 has no command for this.
 
 ## TYPES
 
@@ -496,10 +499,11 @@ ErrorBody := {
 }
 
 ServerArguments := {
-  command: string,                    // serve, database-setup, cleanup-uptime-tracking or cleanup-profiles
+  command: string,                    // serve, database-setup, database-copy, cleanup-uptime-tracking or cleanup-profiles
   config:  string or none,            // the configuration file; without it the default path of load-configuration
   listen:  string or none,            // for serve only; without it: 127.0.0.1 and the port of the variable PORT, or 4224
-  public:  string or none             // for serve only; the PublicDirectory; without it its default path
+  public:  string or none,            // for serve only; the PublicDirectory; without it its default path
+  from:    string or none             // for database-copy only, and required there; the configuration file of the source
 }
 ```
 
@@ -556,12 +560,18 @@ Terms that the behaviors use:
 Database {
   // The database that Configuration.database names. Its engine is
   // MariaDB, PostgreSQL or SQLite 3. It has the tables of TYPES, with
-  // their unique keys.
+  // their unique keys. database-copy works with two databases: the
+  // database of the Configuration and the database of a second
+  // configuration file.
   required-methods:
     Read(table, condition) -> rows | DatabaseFailure
     Write(table, change) -> none | UniqueViolation | DatabaseFailure
     InTransaction(steps) -> result | DatabaseFailure
         Every change of the steps takes effect, or none does.
+    ReadSnapshot(steps) -> result | DatabaseFailure
+        Every Read of the steps sees the database as it was at the
+        start of the steps. A change that another process makes later
+        is not visible.
     LockRow(table, id) -> row | NotFound | DatabaseFailure
         Inside a transaction. No other transaction changes or deletes the
         row before this transaction ends.
@@ -575,6 +585,11 @@ Database {
         The setup lock of database-setup. It belongs to the process.
         It does not wait.
     ReleaseSetupLock() -> none | DatabaseFailure
+    AcquireLock(name, seconds) -> acquired | busy | DatabaseFailure
+        The command lock of rmt-cli. It belongs to the process. It
+        waits up to the given number of seconds while another process
+        has the lock of this name.
+    ReleaseLock(name) -> none | DatabaseFailure
 
   implementations-required:
     production:  one of three engines, by Configuration.database.adapter:
@@ -654,6 +669,17 @@ The server makes sure that these rules apply with each engine:
       is not the command lock of rmt-cli.
    c. SQLite 3: an exclusive lock of the operating system on the file
       `<database file>.setup.lock`.
+10. The command lock. rmt-cli takes it for its commands that change
+    much data (see the specification of rmt-cli), and database-copy
+    takes it. AcquireLock gives the lock to one process at a time. The
+    lock ends when the process ends, also after a crash.
+    a. MariaDB: the named lock `rmt-cli` of the database server, as in
+       RMT 3.2.0. It is one lock for all databases of that server. When
+       the source and the target of database-copy are on the same
+       server, the command takes the lock once.
+    b. PostgreSQL: an advisory lock of the session, in the database.
+    c. SQLite 3: an exclusive lock of the operating system on the file
+       `<database file>.lock`.
 
 The database deletes dependent rows itself, with each engine:
 
@@ -669,9 +695,8 @@ rmt-server and rmt-cli must use the same engine and the same database.
 With SQLite 3 they run on the same host, and the database file is on a
 local file system.
 
-Open in this Version [?]: this Version does not move the data of an
-existing database to another engine. The maintainer decided that a
-command for this comes. Its details are not decided.
+The command database-copy moves the data of a database to another
+engine or to another database server (see database-copy).
 
 ```
 Clock {
@@ -1820,6 +1845,169 @@ ERRORS:
   `The schema step <version> failed: <message of the database>` on
   standard error
 
+## BEHAVIOR: database-copy
+Constraint: required
+
+The command `rmt-server database-copy from=FILE`. It copies the rows of
+all tables from one database into another one. A person uses it to move
+RMT to another engine or to another database server. No unit runs it.
+
+The source is the database of the configuration file FILE. The target
+is the database of the Configuration. That is the database of
+`/etc/rmt.conf` or of the argument `config`.
+
+INPUTS:
+```
+arguments: ServerArguments
+the environment variable RMT_TEST_ROOT
+```
+
+OUTPUTS:
+```
+standard output: one line for each table, and one last line
+exit code: 0 when the target has every row of the source
+```
+
+PRECONDITIONS:
+- no server and no other program of RMT uses the source or the target
+  while the command runs. The command does not check this.
+- the database user of the source can read every table of the source
+- the target meets the preconditions of database-setup
+
+STEPS:
+1. Read the arguments, as step 1 of serve says; if the argument `from`
+   is absent → bad_arguments.
+2. Run load-configuration. Its result names the target; on failure →
+   bad_configuration.
+3. Run load-configuration with the path of `from`. Its result names the
+   source, and only its part `database` is used; on failure →
+   bad_source_configuration.
+4. If the user of the process is root, change the group of the process
+   to `nginx` and its user to `_rmt`; on failure → no_privilege_drop.
+5. If the source and the target are the same database →
+   same_database. They are the same when they have the same adapter
+   and the same settings for the connection and for the database. With
+   SQLite 3 they are the same when they are the same file.
+6. Open the source; if it does not exist or cannot be reached →
+   database_unreachable. The command does not create the source.
+7. Call AcquireLock on the source, with the name `rmt-cli` and 1
+   second; if the result is busy → locked.
+8. Read SchemaVersions() of the source. If step 5a of database-setup
+   refuses a version, or one of the 41 versions is not there →
+   source_not_current.
+9. Look at the target; if its database server cannot be reached →
+   database_unreachable.
+   a. The database does not exist, or it has no schema version and no
+      table that TYPES names: run the steps 3 to 6 of database-setup on
+      the target; an error exit of these steps ends the command.
+   b. The database has all 41 versions, and step 5a of database-setup
+      refuses none of its versions: change nothing.
+   c. In every other case → target_not_new.
+10. Call AcquireLock on the target, with the name `rmt-cli` and 1
+    second; if the result is busy → locked.
+11. If a table of TYPES has a row in the target → target_not_empty.
+12. Copy the rows. All reads of the source are one ReadSnapshot. All
+    writes to the target are one InTransaction, which ends after the
+    last table. For each table of the list below, in its order:
+    a. Read every row of the table from the source, in the order of
+       the ids.
+    b. Write each row to the target, with the same value in every
+       column; if the target refuses a row → row_refused. On another
+       failure of a database → copy_failed.
+    c. Print `Rows copied from the table <table>: <number of rows>`.
+13. Call ReleaseLock for each lock that the command has, also when a
+    step ended with an error.
+14. Print `The copy is complete.` and end with the exit code 0.
+
+The tables, in the order of the copy. A row comes after the rows that
+it refers to:
+
+```
+products
+products_extensions
+product_predecessors
+services
+repositories
+repositories_services
+subscriptions
+subscription_product_classes
+systems
+activations
+profiles
+system_profiles
+system_uptimes
+deregistered_systems
+downloaded_files
+```
+
+These are all tables of TYPES. The command copies no other table. A
+database that RMT 3.2.0 made also has the tables `schema_migrations`,
+`hw_infos` and `ar_internal_metadata`. The command does not copy them,
+and the target has its own 41 schema versions.
+
+The same value in a column means:
+
+- a text has the same characters
+- a number and a boolean value are equal, and none stays none
+- a Timestamp is the same time in whole seconds, as rule 3 of
+  INTERFACES says
+- system_information is the same JSON value. Its text can differ in
+  white space and in the order of the members.
+- the columns id, created_at and updated_at are copied as every other
+  column
+
+Every pair of engines is permitted, also two databases of the same
+engine.
+
+POSTCONDITIONS:
+- the command changes no table and no row of the source
+- after the exit code 0, the target has the rows of the source in
+  every table of the list. They are the rows that the source had at
+  the start of step 12.
+- after every other end, also after a signal or a crash, the target has
+  no row that this run copied
+- the tables that step 9a created stay, also after an error
+- a row that is created after the copy gets an id above every copied
+  id, as rule 4 of INTERFACES says
+- with SQLite 3 as the target, a new database file has the mode 0640
+  and belongs to the user of the process
+
+ERRORS:
+- bad_arguments: exit code 2, one line on standard error that names the
+  argument
+- bad_configuration: exit code 2, the message of load-configuration on
+  standard error
+- bad_source_configuration: exit code 2, one line on standard error.
+  It starts with `Source configuration: `, and the message of
+  load-configuration follows.
+- no_privilege_drop: exit code 1, with the line
+  `Cannot change to user '_rmt' and group 'nginx'.` on standard error
+- same_database: exit code 2, with the line
+  `The source and the target are the same database.` on standard error
+- database_unreachable: exit code 1, one line on standard error. It
+  starts with `Source database: ` or with `Target database: `, and the
+  message of the database follows.
+- locked: exit code 1, with one of these lines on standard error:
+  `Another command of RMT works on the source database. Wait for it to finish.`
+  or
+  `Another command of RMT works on the target database. Wait for it to finish.`
+- source_not_current: exit code 1, with the line
+  `The source database does not have the schema of this server. Run this first: rmt-server database-setup config=<path of from>`
+  on standard error
+- target_not_new: exit code 1, with the line
+  `The target database is not new and does not have the schema of this server.`
+  on standard error
+- target_not_empty: exit code 1, with the line
+  `The target database has rows in the table <table>. The copy needs an empty database.`
+  on standard error. `<table>` is the first table of the list that has
+  a row.
+- row_refused: exit code 1, with the line
+  `The target database refused a row of the table <table> with the id <id>: <message of the database>`
+  on standard error
+- copy_failed: exit code 1, with the line
+  `The copy failed: <message of the database>` on standard error
+- an error of database-setup from step 9a: its exit code and its line
+
 ## BEHAVIOR: cleanup-uptime-tracking
 Constraint: required
 
@@ -2668,11 +2856,13 @@ ERRORS:
 - After announce-system, the client has credentials that the server
   accepts until deregister-system, or until an administrator removes the
   System with rmt-cli.
-- The server changes the tables systems, activations, profiles,
-  system_profiles, system_uptimes and deregistered_systems. It only reads
-  all other tables.
-- The server changes no file. The one exception is the database file
-  with SQLite 3, with the files that the engine keeps beside it.
+- While it answers requests, the server changes the tables systems,
+  activations, profiles, system_profiles, system_uptimes and
+  deregistered_systems. It only reads all other tables. The commands
+  database-setup and database-copy change what their behaviors say.
+- The server changes no file. The exceptions are with SQLite 3: the
+  database file, the files that the engine keeps beside it, and the two
+  lock files of INTERFACES.
 
 ## INVARIANTS
 
@@ -2696,6 +2886,9 @@ ERRORS:
 - [observable] no answer has a password or a registration code; the SystemResponse of the System of the request is the one exception, with its own password (binds: error-response)
 - [observable] three environment variables change the behavior of the server: PORT, LOG_TO_JOURNALD and, for tests, RMT_TEST_ROOT; RMT_TEST_ROOT changes nothing for a process that starts as the user root; the other settings come from the arguments and from the configuration file (binds: serve, write-log, load-configuration)
 - [observable] health-status answers without the database (binds: health-status)
+- [observable] database-copy changes no table and no row of the source database (binds: database-copy)
+- [observable] database-copy writes each row to the target as the source has it; the invariants above about a System or an Activation that the server creates or saves do not apply to the copy (binds: database-copy)
+- [observable] after database-copy ends, the target has every row of the source or no copied row (binds: database-copy)
 - [implementation] system_information is always the text of a JSON object
 - [implementation] the database has an index for each lookup of this specification: systems by login and password, by system_token, by hostname and by last_seen_at; activations by system; products_extensions by product, by extension and by root product
 - [implementation] the server keeps no data of a request after its answer, other than what it wrote to the database and to the metrics
@@ -3984,6 +4177,185 @@ THEN:
   stderr contains `Another process sets up this database.`
   the database is not changed
 
+### EXAMPLE: database_copy_mariadb_to_postgresql (of: database-copy)
+GIVEN:
+  `source.conf` is the configuration file of a MariaDB database with
+  the rows of the test database
+  `target.conf` is the configuration file of a PostgreSQL database that
+  does not exist. Its user can create it.
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 0
+  stdout has 16 lines. The first line is
+  `Rows copied from the table products: 7`. The ninth line is
+  `Rows copied from the table systems: 2`. The last line is
+  `The copy is complete.`
+  the PostgreSQL database has every table of TYPES and all 41 schema
+  versions
+  every table of the list of database-copy has the same rows in both
+  databases
+  the System S1 has the id 1 in the target, and its two activations
+  have the ids 1 and 2
+  the MariaDB database is not changed
+WHEN:
+  a server then starts with `config=target.conf`, and a client sends
+  `POST /connect/subscriptions/systems` with the body
+  `{"hostname":"host3"}`
+THEN:
+  the status is 201
+  the new System has an id above 2
+
+### EXAMPLE: database_copy_to_sqlite (of: database-copy)
+GIVEN:
+  `source.conf` names a MariaDB database with the rows of the test
+  database
+  `target.conf` names the SQLite 3 file `new.sqlite3` in an empty
+  directory. The user of the process can write to that directory.
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 0
+  the file `new.sqlite3` exists, has the mode 0640 and belongs to the
+  user of the process
+  every table of the list of database-copy has the same rows in both
+  databases
+
+### EXAMPLE: database_copy_sqlite_to_mariadb (of: database-copy)
+GIVEN:
+  `source.conf` names an SQLite 3 file with the rows of the test
+  database
+  `target.conf` names a MariaDB database on which database-setup ran.
+  It has no row.
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 0
+  every table of the list of database-copy has the same rows in both
+  databases
+  system_information of S1 in the target is the JSON object
+  `{"cpus":2}`
+
+### EXAMPLE: database_copy_on_one_mariadb_server (of: database-copy)
+GIVEN:
+  `source.conf` names the MariaDB database `rmt` with the rows of the
+  test database
+  `target.conf` names the database `rmt2` on the same MariaDB server.
+  It does not exist.
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 0
+  every table of the list of database-copy has the same rows in `rmt`
+  and in `rmt2`
+
+### EXAMPLE: database_copy_target_not_empty (of: database-copy)
+GIVEN:
+  `source.conf` names a database with the rows of the test database
+  `target.conf` names a database on which database-setup ran. It has
+  one Product and no other row.
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 1
+  stderr contains
+  `The target database has rows in the table products. The copy needs an empty database.`
+  no database is changed
+
+### EXAMPLE: database_copy_source_with_older_schema (of: database-copy)
+GIVEN:
+  `source.conf` names a MariaDB database that RMT 3.2.0 at the tag
+  `v3.2.0` made. It has the schema versions of the steps 1 to 39 of
+  database-setup.
+  `target.conf` names a PostgreSQL database that does not exist
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 1
+  stderr contains
+  `The source database does not have the schema of this server. Run this first: rmt-server database-setup config=source.conf`
+  the PostgreSQL database does not exist
+  the MariaDB database is not changed
+WHEN:
+  the command `rmt-server database-setup config=source.conf` runs, and
+  then the first command runs again
+THEN:
+  both exit codes are 0
+  every table of the list of database-copy has the same rows in both
+  databases
+
+### EXAMPLE: database_copy_target_with_older_schema (of: database-copy)
+GIVEN:
+  `source.conf` names a PostgreSQL database with the rows of the test
+  database
+  `target.conf` names a MariaDB database that RMT 2.28 made
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 1
+  stderr contains
+  `The target database is not new and does not have the schema of this server.`
+  no database is changed
+
+### EXAMPLE: database_copy_same_database (of: database-copy)
+GIVEN:
+  `source.conf` and `target.conf` have the same section `database`
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 2
+  stderr contains `The source and the target are the same database.`
+  the database is not changed
+
+### EXAMPLE: database_copy_without_from (of: database-copy)
+GIVEN:
+  the test database
+WHEN:
+  the command `rmt-server database-copy` runs
+THEN:
+  exit_code = 2
+  stderr has one line, and it names the argument `from`
+  the database is not changed
+
+### EXAMPLE: database_copy_while_rmt_cli_runs (of: database-copy)
+GIVEN:
+  `source.conf` names a database with the rows of the test database
+  another process has the command lock of that database, as
+  `rmt-cli mirror` has it while it runs
+  `target.conf` names a database that does not exist
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 1
+  stderr contains
+  `Another command of RMT works on the source database. Wait for it to finish.`
+  the target database does not exist
+
+### EXAMPLE: database_copy_row_refused (of: database-copy)
+GIVEN:
+  `source.conf` names a database with the rows of the test database
+  `target.conf` names a PostgreSQL database on which database-setup
+  ran. A person then added the column `extra` to its table products.
+  The column is not null and has no default.
+WHEN:
+  the command `rmt-server database-copy config=target.conf from=source.conf`
+  runs
+THEN:
+  exit_code = 1
+  stderr has a line that starts with
+  `The target database refused a row of the table products with the id 100: `
+  the target has no row in a table of TYPES
+  the source is not changed
+
 ### EXAMPLE: uptime_cleanup (of: cleanup-uptime-tracking)
 GIVEN:
   the test database, and S1 has a SystemUptime for the day 100 days
@@ -4087,6 +4459,7 @@ Invocation:
 ```
 rmt-server [serve] [config=PATH] [listen=HOST:PORT] [public=PATH]
 rmt-server database-setup [config=PATH]
+rmt-server database-copy from=PATH [config=PATH]
 rmt-server cleanup-uptime-tracking [config=PATH]
 rmt-server cleanup-profiles [config=PATH]
 ```
@@ -4097,6 +4470,7 @@ The first word:
 |---|---|
 | serve, or no word | The server (see serve) |
 | database-setup | Creates the database and its tables, or updates the database of an older RMT, then ends (see database-setup) |
+| database-copy | Copies the rows of all tables from another database into the database of the configuration file, then ends (see database-copy) |
 | cleanup-uptime-tracking | Deletes old uptime data, then ends |
 | cleanup-profiles | Deletes profiles without a system, then ends |
 
@@ -4105,6 +4479,7 @@ Arguments:
 | Argument | Default | Meaning |
 |---|---|---|
 | config=PATH | /etc/rmt.conf | The configuration file |
+| from=PATH | none | The configuration file of the source database, for database-copy only. The argument is required there. |
 | listen=HOST:PORT | 127.0.0.1, with the port of `PORT` or 4224 | The address of the server, for serve only |
 | public=PATH | /usr/share/rmt/public | The PublicDirectory, for serve only. The argument is for tests. rmt-cli writes the mirror below the default path. |
 
@@ -4239,6 +4614,27 @@ need no unit.
 `cleanup-profiles` has no unit. An administrator runs it when needed.
 The units that run rmt-cli are in the specification of rmt-cli.
 
+`database-copy` has no unit. A person moves RMT to another database in
+these steps. The manual page `rmt-cli.8` has the same steps:
+
+1. Stop `rmt-server.service`, the timers of rmt-cli and every other
+   program of RMT that uses the database.
+2. Copy `/etc/rmt.conf` to a second file, for example
+   `/etc/rmt.conf.source`, with the same owner and the same mode.
+3. Change the section `database` of `/etc/rmt.conf` so that it names
+   the new database. With MariaDB and PostgreSQL, the user of the new
+   database must exist on its server.
+4. If the old database is from an older RMT, run
+   `rmt-server database-setup config=/etc/rmt.conf.source`. This step
+   changes the old database.
+5. Run `rmt-server database-copy from=/etc/rmt.conf.source`.
+6. Start the units again.
+
+The copy does not change the old database and does not delete it. The
+second file has the password of the old database. The person removes
+both when they are not needed. The mirror directory is not a part of
+the copy.
+
 The three service units set the environment variable
 `LOG_TO_JOURNALD=1`. In RMT 3.2.0, `rmt-server.service` and
 `rmt-server-migration.service` set it.
@@ -4269,7 +4665,7 @@ Directories:
 | /usr/share/rmt/public | root | The PublicDirectory. `repo` and `suma` in it are links to the two directories below. `tools` has the client scripts. |
 | /var/lib/rmt/public/repo | _rmt, group nginx | The mirror directory. rmt-cli writes it. |
 | /var/lib/rmt/public/suma | _rmt, group nginx | The product tree for SUSE Manager. rmt-cli writes it. |
-| /var/lib/rmt | _rmt | With SQLite 3, a place for the database file, for example `/var/lib/rmt/rmt.sqlite3`. The units permit the server to write there. |
+| /var/lib/rmt | _rmt | With SQLite 3, a place for the database file, for example `/var/lib/rmt/rmt.sqlite3`. The units permit the server to write there. The two lock files of INTERFACES are beside the database file. |
 | /etc/rmt/ssl | _rmt, group nginx | The certificates of the reverse proxy: `rmt-ca.crt`, `rmt-server.crt`, `rmt-server.key` |
 
 Network:
@@ -4358,7 +4754,7 @@ Output streams:
 
 | Stream | Content |
 |---|---|
-| standard output | The log (see write-log), and the lines of database-setup and cleanup-profiles |
+| standard output | The log (see write-log), and the lines of database-setup, database-copy and cleanup-profiles |
 | standard error | The one line of a start error |
 
 Exit codes:
@@ -4366,7 +4762,7 @@ Exit codes:
 | Code | Meaning |
 |---|---|
 | 0 | serve: shutdown after SIGTERM or SIGINT. Other command words: the work is done |
-| 1 | The address is in use, the database cannot be reached, or database-setup ended with one of its errors |
+| 1 | The address is in use, the database cannot be reached, or database-setup or database-copy ended with one of its errors |
 | 2 | The command line, the variable PORT or the configuration file is wrong |
 
 Declarations for the deployment template backend-service:
@@ -4374,12 +4770,12 @@ Declarations for the deployment template backend-service:
 | Template key | Declared here |
 |---|---|
 | CONFIG-METHOD | The configuration file is `/etc/rmt.conf`, in YAML. It is the file of RMT 3.2.0, and rmt-cli reads it too. The argument `config=PATH` names another file. |
-| CONFIG-METHOD, key=value-args | `config=PATH`, `listen=HOST:PORT`, `public=PATH`, and the four command words of the table above |
+| CONFIG-METHOD, key=value-args | `config=PATH`, `listen=HOST:PORT`, `public=PATH`, `from=PATH`, and the five command words of the table above |
 | CONFIG-ENV-VARS | Conflict with the template, which forbids them. The server reads PORT and LOG_TO_JOURNALD, as RMT 3.2.0 does. An administrator or a unit that sets them for RMT 3.2.0 gets the same result. The server also reads RMT_TEST_ROOT, for tests only, as rmt-cli does. |
 | HTTP-ENDPOINTS | 127.0.0.1:4224, or another port with PORT. The routes are in the table of route-request. An operator who sets `listen` to another address puts a TLS endpoint in front of it. |
-| NETWORK-CALLS | The connection to the database server, with MariaDB and PostgreSQL. The server sends no other request. |
+| NETWORK-CALLS | The connection to the database server, with MariaDB and PostgreSQL. database-copy also connects to the database server of its source. The server sends no other request. |
 | SERVICE-USER | `_rmt`, with the group `nginx`, as RMT 3.2.0 has it |
-| FILE-MODIFICATION | None, with one exception: the database file with SQLite 3 |
+| FILE-MODIFICATION | None, with one exception: with SQLite 3, the database file and the two lock files beside it |
 | SERVICE unit names | `rmt-server.service` and the other units of the table above, in place of the one unit of the template |
 
 This specification does not cover these parts of the package of RMT

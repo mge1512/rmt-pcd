@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.15.0
+Version:      4.16.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -681,9 +681,9 @@ rmt-server and rmt-cli must use the same engine and the same database.
 With SQLite 3 they run on the same host, and the database file is on a
 local file system.
 
-Open in this Version [?]: this Version does not move the data of an
-existing database to another engine. The maintainer decided that a
-command for this comes. Its details are not decided.
+A person moves the data of a database to another engine with the
+command `rmt-server database-copy` (see the specification of
+rmt-server).
 
 ```
 HttpClient {
@@ -5807,6 +5807,30 @@ manual page of RMT 3.2.0. The page has the commands with their
 descriptions and options from the tables of parse-command-line. It
 also has the exit codes, the files and the environment variables of
 this section.
+
+The page also has a section with the title `MOVING THE DATABASE`. It
+is about the command `rmt-server database-copy` of the server binary
+(see the specification of rmt-server). The section has the command
+line `rmt-server database-copy from=FILE [config=FILE]` and these steps
+for a person:
+
+1. Stop `rmt-server.service`, the timers of rmt-cli and every other
+   program of RMT that uses the database.
+2. Copy `/etc/rmt.conf` to a second file, for example
+   `/etc/rmt.conf.source`, with the same owner and the same mode.
+3. Change the section `database` of `/etc/rmt.conf` so that it names
+   the new database. With MariaDB and PostgreSQL, the user of the new
+   database must exist on its server.
+4. If the old database is from an older RMT, run
+   `rmt-server database-setup config=/etc/rmt.conf.source`. This step
+   changes the old database.
+5. Run `rmt-server database-copy from=/etc/rmt.conf.source`.
+6. Start the units again.
+
+The copy does not change the old database and does not delete it. The
+second file has the password of the old database. The person removes
+both when they are not needed. The mirror directory is not a part of
+the copy.
 
 Environment variables:
 
