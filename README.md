@@ -37,6 +37,8 @@ This project has the license of RMT 3.2.0, GPL-2.0-or-later. The files
 | `specification/rmt-server/CHANGELOG.md` | The versions of that specification |
 | `specification/rmt-cli/rmt-cli.spec.md` | The command line tool: SCC data, mirroring, systems, products and repositories |
 | `specification/rmt-cli/CHANGELOG.md` | The versions of that specification |
+| `specification/shared/rmt-types.md` | The types that both specifications include: the record types of the database and the Configuration type |
+| `specification/shared/CHANGELOG.md` | The versions of that file |
 | `LICENSE` | The license notice of RMT 3.2.0, unchanged |
 | `CONTRIBUTORS` | The list of contributors of RMT 3.2.0, unchanged |
 | `files/nginx` | The two configuration files of RMT 3.2.0 for the reverse proxy, unchanged |
@@ -51,9 +53,10 @@ from RMT 3.2.0 without a change, except the six files
 native speaker has checked them yet. DEPLOYMENT of each specification
 has the path on the host and the SHA-256 checksum of its files.
 
-Each specification is complete without the other. Both have the same
-record types and the same Configuration type in their TYPES sections. A
-change of these types must be made in both files.
+Both specifications include the file `specification/shared/rmt-types.md`
+with the line `Includes:` in their META section. A specification is
+complete together with that file. It does not need the other
+specification. A change of the shared types is made in that one file.
 
 ## Steps
 
@@ -64,8 +67,8 @@ change of these types must be made in both files.
 | 3 | The decisions of the maintainer on the open points of step 2, one commit per decision | in work. The changelogs have the current Version. |
 | 4 | The public cloud plug-ins of RMT | not started |
 
-Both specifications always have the same Version. A change of one file
-also moves the Version of the other file.
+The two specifications and the shared types file always have the same
+Version. A change of one file also moves the Version of the other two.
 
 ## Not covered
 
@@ -85,3 +88,17 @@ pcd-slice check spec=specification/rmt-server/rmt-server.spec.md
 pcd-lint strict=true specification/rmt-cli/rmt-cli.spec.md
 pcd-slice check spec=specification/rmt-cli/rmt-cli.spec.md
 ```
+
+pcd-lint reads the included file together with each specification. The
+shared types file is not a complete specification, so it is not checked
+alone. pcd-lint 0.4.0 does not compare the type names of the two files,
+because the types are in a code block. No type name is in the shared
+file and in a specification.
+
+pcd-slice 0.1.1 does not read an included file. This has two effects:
+
+- `pcd-slice check` prints three findings of the kind `undefined-type`
+  for `rmt-cli.spec.md`. The three types are in the shared types file.
+  `pcd-slice slice` writes nothing for this specification.
+- `pcd-slice check` prints `clean` for `rmt-server.spec.md`. The bundles
+  that `pcd-slice slice` writes for it do not have the shared types.
