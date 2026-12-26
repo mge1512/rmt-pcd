@@ -1,0 +1,248 @@
+# Additional Simplified Chinese translations for rmt-cli.
+#
+# This file has translations that the catalog of RMT in the same
+# directory (rmt.po) does not have. It also corrects some entries of
+# that catalog. rmt-cli looks into this file first.
+#
+# An AI model (Claude Fable 5.2) wrote these translations on 2026-12-26
+# for the PCD specification of RMT. No native speaker has checked them
+# yet.
+#
+# This file is distributed under the same license as the rmt package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rmt\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-12-26 09:44+0000\n"
+"Last-Translator: Claude Fable 5.2 <noreply@anthropic.com>\n"
+"Language-Team: none\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# Messages whose entries in the catalog of RMT (rmt.po) have the flag for a
+# text that needs a check. RMT does not use such an entry.
+
+msgid "Extracting package list from metadata"
+msgstr "正在从元数据中提取软件包列表"
+
+msgid "Mirroring metadata files"
+msgstr "正在镜像元数据文件"
+
+msgid "Mirroring new packages"
+msgstr "正在镜像新软件包"
+
+msgid "Mirroring packages"
+msgstr "正在镜像软件包"
+
+# Messages of RMT that are newer than its catalog.
+
+msgid "%{matched} systems last seen before %{before}"
+msgstr "最后一次出现在 %{before} 之前的系统：%{matched} 个"
+
+msgid "%{n_systems_destroyed} systems destroyed"
+msgstr "已删除 %{n_systems_destroyed} 个系统"
+
+msgid "%{remaining_systems} systems to be deleted"
+msgstr "还有 %{remaining_systems} 个系统待删除"
+
+msgid "Also compare SHA256 checksums of local packages, not only file sizes. Implies --revalidate. Overrides mirroring.verify_checksums"
+msgstr "除文件大小外，还比较本地软件包的 SHA256 校验和。隐含 --revalidate。覆盖 mirroring.verify_checksums"
+
+msgid "Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation."
+msgstr "不能将 --no-revalidate 与 --verify-checksums 一起使用，因为校验和校验需要重新验证 repodata。"
+
+msgid "Check all package files, even if repodata did not change (--no-revalidate: only changed). Overrides mirroring.revalidate_repodata"
+msgstr "即使 repodata 未更改，也检查所有软件包文件（--no-revalidate：仅检查已更改的文件）。覆盖 mirroring.revalidate_repodata"
+
+msgid "Could not delete all systems last seen before %{before}: %{message}"
+msgstr "无法删除最后一次出现在 %{before} 之前的所有系统：%{message}"
+
+msgid "Could not get all systems last seen before %{before}: %{error_class} %{message}"
+msgstr "无法获取最后一次出现在 %{before} 之前的所有系统：%{error_class} %{message}"
+
+msgid "Debian metadata revalidation disabled: checking only updated metadata files"
+msgstr "已禁用 Debian 元数据重新验证：仅检查已更新的元数据文件"
+
+msgid "Debian metadata revalidation enabled: checking all metadata files"
+msgstr "已启用 Debian 元数据重新验证：检查所有元数据文件"
+
+msgid "Error while purging systems: %{error_class} %{message}. Attempt %{attempts}/%{max}, retrying in %{delay} seconds"
+msgstr "移除系统时发生错误：%{error_class} %{message}。第 %{attempts}/%{max} 次尝试，%{delay} 秒后重试"
+
+msgid "Error while purging the systems: %{error_class} %{message}, all %{all} systems could not be removed, %{remaining} systems still in the database"
+msgstr "移除系统时发生错误：%{error_class} %{message}。未能移除全部 %{all} 个系统，数据库中仍有 %{remaining} 个系统"
+
+msgid "No systems to be purged on this RMT instance. All systems have contacted RMT after %{before}."
+msgstr "此 RMT 实例上没有要移除的系统。所有系统都在 %{before} 之后与 RMT 进行过联系。"
+
+msgid "Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O."
+msgstr "已启用软件包校验和校验：正在计算所有本地软件包的加密哈希。这会增加磁盘 I/O。"
+
+msgid "Purged all systems that have not contacted this RMT since %{before}."
+msgstr "已移除自 %{before} 以来未与此 RMT 联系的所有系统。"
+
+msgid "Purged some systems that have not contacted this RMT since %{before}."
+msgstr "已移除自 %{before} 以来未与此 RMT 联系的部分系统。"
+
+msgid "Repodata revalidation disabled: checking only updated repodata files"
+msgstr "已禁用 repodata 重新验证：仅检查已更新的 repodata 文件"
+
+msgid "Repodata revalidation enabled: checking all repodata files"
+msgstr "已启用 repodata 重新验证：检查所有 repodata 文件"
+
+msgid "Setting architecture for %{product} to `unknown`"
+msgstr "正在将 %{product} 的体系结构设置为 `unknown`"
+
+msgid "Skipping mirroring of redirected repository: %{repo_name}"
+msgstr "跳过已重定向储存库的镜像：%{repo_name}"
+
+msgid "Systems that have not contacted this RMT since %{before} may still be in this RMT"
+msgstr "自 %{before} 以来未与此 RMT 联系的系统可能仍在此 RMT 中"
+
+msgid "do not show system details before deletion"
+msgstr "删除前不显示系统详细信息"
+
+msgid "Do you want to delete all the matching systems that contacted this RMT before %{before}?"
+msgstr "确实要删除在 %{before} 之前与此 RMT 联系过的所有匹配系统吗？"
+
+# Messages that only the PCD specification of rmt-cli has.
+
+msgid "Repository by ID %{id} is not attached to product '%{name}'."
+msgstr "ID 为 %{id} 的储存库未关联到产品 \"%{name}\"。"
+
+msgid "%{file} is not a JSON list."
+msgstr "%{file} 不是 JSON 列表。"
+
+msgid "Cannot change to user '_rmt' and group 'nginx'."
+msgstr "无法切换到用户 \"_rmt\" 和组 \"nginx\"。"
+
+msgid "The configuration file %{path} is not a YAML mapping."
+msgstr "配置文件 %{path} 不是 YAML 映射。"
+
+msgid "Unknown database adapter %{value}. Use mysql2, postgresql or sqlite3."
+msgstr "未知的数据库适配器 %{value}。请使用 mysql2、postgresql 或 sqlite3。"
+
+msgid "The database file %{value} is not an absolute path."
+msgstr "数据库文件 %{value} 不是绝对路径。"
+
+msgid "The database port %{value} is not a number from 1 to 65535."
+msgstr "数据库端口 %{value} 不是 1 到 65535 之间的数字。"
+
+msgid "Cannot open the database file '%{path}'. Make sure that the user '%{user}' can read and write it."
+msgstr "无法打开数据库文件 \"%{path}\"。请确保用户 \"%{user}\" 可以读写该文件。"
+
+msgid "SCC repository %{id} is not in the database."
+msgstr "数据库中没有 SCC 储存库 %{id}。"
+
+# Messages that RMT writes in English in every language.
+
+msgid "Could not find command \"%{word}\"."
+msgstr "找不到命令 \"%{word}\"。"
+
+msgid "Ambiguous command %{word} matches [%{names}]"
+msgstr "命令 %{word} 不明确，与 [%{names}] 匹配"
+
+msgid "No value provided for option '--%{name}'"
+msgstr "未提供选项 \"--%{name}\" 的值"
+
+msgid "Expected numeric value for '--%{name}'; got \"%{value}\""
+msgstr "\"--%{name}\" 需要数值；实际收到 \"%{value}\""
+
+msgid "ERROR: \"%{command}\" was called with no arguments"
+msgstr "错误：调用 \"%{command}\" 时未提供参数"
+
+msgid "ERROR: \"%{command}\" was called with arguments [%{arguments}]"
+msgstr "错误：调用 \"%{command}\" 时使用了参数 [%{arguments}]"
+
+msgid "Usage: \"%{usage}\""
+msgstr "用法：\"%{usage}\""
+
+msgid "Usage:"
+msgstr "用法："
+
+msgid "Options:"
+msgstr "选项："
+
+msgid "Description:"
+msgstr "描述："
+
+msgid "Default: %{value}"
+msgstr "默认值：%{value}"
+
+msgid "Mirroring base directory (%{directory}) is not writable by user '%{user}'"
+msgstr "用户 \"%{user}\" 无法写入镜像基础目录 (%{directory})"
+
+msgid "Run as root or adjust the permissions."
+msgstr "请以 root 身份运行或调整权限。"
+
+msgid "Credentials file (%{file}) is not readable by user '%{user}'"
+msgstr "用户 \"%{user}\" 无法读取身份凭证文件 (%{file})"
+
+msgid "Error loading database config."
+msgstr "加载数据库配置时发生错误。"
+
+msgid "Please make sure that %{path} is readable by the rmt process and has your database configured."
+msgstr "请确保 rmt 进程可以读取 %{path}，并且其中已配置您的数据库。"
+
+msgid "Interrupted! You might need to rerun this command to have a consistent state."
+msgstr "已中断！您可能需要重新运行此命令，以使状态保持一致。"
+
+msgid "The command exited with errors."
+msgstr "命令已结束，但出现了错误。"
+
+msgid "Request timed out"
+msgstr "请求超时"
+
+msgid "Failed to connect: %{message}"
+msgstr "连接失败：%{message}"
+
+msgid "Access denied, please check your subscriptions"
+msgstr "访问被拒绝，请检查您的订阅"
+
+msgid "Unknown repository type"
+msgstr "未知的储存库类型"
+
+msgid "Encountered an error validating %{host}. Be sure to add http/https if it's an absolute url, i.e IP Address"
+msgstr "验证 %{host} 时发生错误。如果是绝对 URL（例如 IP 地址），请务必添加 http/https"
+
+msgid "RMT version %{version}"
+msgstr "RMT 版本 %{version}"
+
+msgid "Hit payload limit with: %{limit}"
+msgstr "已达到有效负载限制：%{limit}"
+
+msgid "Request to: %{url}"
+msgstr "请求目标：%{url}"
+
+msgid "Response: %{body}"
+msgstr "响应：%{body}"
+
+msgid "GPG command failed with %{status}: %{command}"
+msgstr "GPG 命令失败 (%{status})：%{command}"
+
+msgid "GPG output: %{output}"
+msgstr "GPG 输出：%{output}"
+
+msgid "GPG command: %{command}"
+msgstr "GPG 命令：%{command}"
+
+# Corrections of entries of the catalog of RMT (rmt.po).
+
+# The text in rmt.po has a placeholder that the message does not have:
+#   传输的文件总数：%{files_size}
+msgid "Total transferred files: %{files_count}"
+msgstr "传输的文件总数：%{files_count}"
+
+# The text in rmt.po has a placeholder that the message does not have:
+#   正在添加/更新产品 %{/product}
+msgid "Adding/Updating product %{product}"
+msgstr "正在添加/更新产品 %{product}"
+
+# The text in rmt.po has no placeholder for a value of the message:
+#   已清理 "{file_name}" (%{file_size}%{hardlink})，%{db_entries}。
+msgid "Cleaned '%{file_name}' (%{file_size}%{hardlink}), %{db_entries}."
+msgstr "已清理 \"%{file_name}\" (%{file_size}%{hardlink})，%{db_entries}。"

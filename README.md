@@ -42,11 +42,14 @@ This project has the license of RMT 3.2.0, GPL-2.0-or-later. The files
 | `files/nginx` | The two configuration files of RMT 3.2.0 for the reverse proxy, unchanged |
 | `files/tools` | The two client scripts of RMT 3.2.0, unchanged |
 | `files/ansible` | The Ansible playbook of RMT 3.2.0 for the setup on SUSE Linux Enterprise 16, unchanged |
+| `files/locale` | The message catalogs of rmt-cli for six languages: the catalogs of RMT 3.2.0, unchanged, and one new file `rmt-additions.po` for each language |
 
-The directory `files` has the files that the package takes over from
-RMT 3.2.0 without a change. A translation of the specifications copies
-them and writes none of them. DEPLOYMENT of `rmt-server.spec.md` has
-the path on the host and the SHA-256 checksum of each file.
+The directory `files` has the files that a translation of the
+specifications copies and does not write. The package takes them over
+from RMT 3.2.0 without a change, except the six files
+`rmt-additions.po`. These six are new. An AI model wrote them, and no
+native speaker has checked them yet. DEPLOYMENT of each specification
+has the path on the host and the SHA-256 checksum of its files.
 
 Each specification is complete without the other. Both have the same
 record types and the same Configuration type in their TYPES sections. A
@@ -68,7 +71,7 @@ also moves the Version of the other file.
 
 - the eight public cloud plug-ins of RMT 3.2.0
 - the program `rmt-data-import`
-- the message catalogs for languages other than English
+- the catalogs of RMT 3.2.0 for the 13 languages that it does not use
 - the script for command completion
 
 ## Checks

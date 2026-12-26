@@ -1,0 +1,238 @@
+# Additional Japanese translations for rmt-cli.
+#
+# This file has translations that the catalog of RMT in the same
+# directory (rmt.po) does not have. It also corrects some entries of
+# that catalog. rmt-cli looks into this file first.
+#
+# An AI model (Claude Fable 5.2) wrote these translations on 2026-12-26
+# for the PCD specification of RMT. No native speaker has checked them
+# yet.
+#
+# This file is distributed under the same license as the rmt package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rmt\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-12-26 09:44+0000\n"
+"Last-Translator: Claude Fable 5.2 <noreply@anthropic.com>\n"
+"Language-Team: none\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+# Messages whose entries in the catalog of RMT (rmt.po) have the flag for a
+# text that needs a check. RMT does not use such an entry.
+
+msgid "Extracting package list from metadata"
+msgstr "メタデータからパッケージの一覧を抽出しています"
+
+msgid "Mirroring metadata files"
+msgstr "メタデータファイルをミラーリングしています"
+
+msgid "Mirroring new packages"
+msgstr "新しいパッケージをミラーリングしています"
+
+msgid "Mirroring packages"
+msgstr "パッケージをミラーリングしています"
+
+# Messages of RMT that are newer than its catalog.
+
+msgid "%{matched} systems last seen before %{before}"
+msgstr "%{before} より前に最後に確認されたシステム: %{matched} 件"
+
+msgid "%{n_systems_destroyed} systems destroyed"
+msgstr "%{n_systems_destroyed} 件のシステムを削除しました"
+
+msgid "%{remaining_systems} systems to be deleted"
+msgstr "削除対象のシステム: 残り %{remaining_systems} 件"
+
+msgid "Also compare SHA256 checksums of local packages, not only file sizes. Implies --revalidate. Overrides mirroring.verify_checksums"
+msgstr "ファイルサイズだけでなく、ローカルパッケージの SHA256 チェックサムも比較する。--revalidate も有効になる。mirroring.verify_checksums より優先される"
+
+msgid "Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation."
+msgstr "--no-revalidate と --verify-checksums は同時に指定できません。チェックサムの検証には repodata の再検証が必要です。"
+
+msgid "Check all package files, even if repodata did not change (--no-revalidate: only changed). Overrides mirroring.revalidate_repodata"
+msgstr "repodata に変更がなくても、すべてのパッケージファイルを確認する (--no-revalidate: 変更されたものだけ)。mirroring.revalidate_repodata より優先される"
+
+msgid "Could not delete all systems last seen before %{before}: %{message}"
+msgstr "%{before} より前に最後に確認されたシステムをすべて削除することはできませんでした: %{message}"
+
+msgid "Could not get all systems last seen before %{before}: %{error_class} %{message}"
+msgstr "%{before} より前に最後に確認されたシステムをすべて取得することはできませんでした: %{error_class} %{message}"
+
+msgid "Debian metadata revalidation disabled: checking only updated metadata files"
+msgstr "Debian メタデータの再検証は無効です: 更新されたメタデータファイルだけを確認します"
+
+msgid "Debian metadata revalidation enabled: checking all metadata files"
+msgstr "Debian メタデータの再検証は有効です: すべてのメタデータファイルを確認します"
+
+msgid "Error while purging systems: %{error_class} %{message}. Attempt %{attempts}/%{max}, retrying in %{delay} seconds"
+msgstr "システムの削除中にエラーが発生しました: %{error_class} %{message}。試行 %{attempts}/%{max}、%{delay} 秒後に再試行します"
+
+msgid "Error while purging the systems: %{error_class} %{message}, all %{all} systems could not be removed, %{remaining} systems still in the database"
+msgstr "システムの削除中にエラーが発生しました: %{error_class} %{message}。%{all} 件のシステムをすべて削除することはできませんでした。%{remaining} 件のシステムがデータベースに残っています"
+
+msgid "No systems to be purged on this RMT instance. All systems have contacted RMT after %{before}."
+msgstr "この RMT インスタンスには削除対象のシステムがありません。すべてのシステムが %{before} より後に RMT と通信しています。"
+
+msgid "Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O."
+msgstr "パッケージのチェックサム検証は有効です: すべてのローカルパッケージの暗号ハッシュを計算します。ディスク I/O が増加します。"
+
+msgid "Purged all systems that have not contacted this RMT since %{before}."
+msgstr "%{before} 以降にこの RMT と通信していないシステムをすべて削除しました。"
+
+msgid "Purged some systems that have not contacted this RMT since %{before}."
+msgstr "%{before} 以降にこの RMT と通信していないシステムの一部を削除しました。"
+
+msgid "Repodata revalidation disabled: checking only updated repodata files"
+msgstr "repodata の再検証は無効です: 更新された repodata ファイルだけを確認します"
+
+msgid "Repodata revalidation enabled: checking all repodata files"
+msgstr "repodata の再検証は有効です: すべての repodata ファイルを確認します"
+
+msgid "Setting architecture for %{product} to `unknown`"
+msgstr "%{product} のアーキテクチャを `unknown` に設定しています"
+
+msgid "Skipping mirroring of redirected repository: %{repo_name}"
+msgstr "リダイレクトされたリポジトリのミラーリングをスキップします: %{repo_name}"
+
+msgid "Systems that have not contacted this RMT since %{before} may still be in this RMT"
+msgstr "%{before} 以降にこの RMT と通信していないシステムが、この RMT にまだ残っている可能性があります"
+
+msgid "do not show system details before deletion"
+msgstr "削除前にシステムの詳細を表示しない"
+
+msgid "Do you want to delete all the matching systems that contacted this RMT before %{before}?"
+msgstr "%{before} より前にこの RMT と通信した該当システムをすべて削除してよろしいですか？"
+
+# Messages that only the PCD specification of rmt-cli has.
+
+msgid "Repository by ID %{id} is not attached to product '%{name}'."
+msgstr "ID %{id} のリポジトリは製品 '%{name}' にアタッチされていません。"
+
+msgid "%{file} is not a JSON list."
+msgstr "%{file} は JSON のリストではありません。"
+
+msgid "Cannot change to user '_rmt' and group 'nginx'."
+msgstr "ユーザ '_rmt' およびグループ 'nginx' に切り替えることができません。"
+
+msgid "The configuration file %{path} is not a YAML mapping."
+msgstr "設定ファイル %{path} は YAML のマッピングではありません。"
+
+msgid "Unknown database adapter %{value}. Use mysql2, postgresql or sqlite3."
+msgstr "不明なデータベースアダプタ %{value} です。mysql2、postgresql、sqlite3 のいずれかを指定してください。"
+
+msgid "The database file %{value} is not an absolute path."
+msgstr "データベースファイル %{value} は絶対パスではありません。"
+
+msgid "The database port %{value} is not a number from 1 to 65535."
+msgstr "データベースのポート %{value} は 1 から 65535 までの数値ではありません。"
+
+msgid "Cannot open the database file '%{path}'. Make sure that the user '%{user}' can read and write it."
+msgstr "データベースファイル '%{path}' を開くことができません。ユーザ '%{user}' が読み書きできることを確認してください。"
+
+msgid "SCC repository %{id} is not in the database."
+msgstr "SCC リポジトリ %{id} はデータベースにありません。"
+
+# Messages that RMT writes in English in every language.
+
+msgid "Could not find command \"%{word}\"."
+msgstr "コマンド \"%{word}\" が見つかりませんでした。"
+
+msgid "Ambiguous command %{word} matches [%{names}]"
+msgstr "あいまいなコマンド %{word} は [%{names}] に一致します"
+
+msgid "No value provided for option '--%{name}'"
+msgstr "オプション '--%{name}' に値が指定されていません"
+
+msgid "Expected numeric value for '--%{name}'; got \"%{value}\""
+msgstr "'--%{name}' には数値を指定してください (指定された値: \"%{value}\")"
+
+msgid "ERROR: \"%{command}\" was called with no arguments"
+msgstr "エラー: \"%{command}\" が引数なしで呼び出されました"
+
+msgid "ERROR: \"%{command}\" was called with arguments [%{arguments}]"
+msgstr "エラー: \"%{command}\" が引数 [%{arguments}] で呼び出されました"
+
+msgid "Usage: \"%{usage}\""
+msgstr "使用法: \"%{usage}\""
+
+msgid "Usage:"
+msgstr "使用法:"
+
+msgid "Options:"
+msgstr "オプション:"
+
+msgid "Description:"
+msgstr "説明:"
+
+msgid "Default: %{value}"
+msgstr "既定値: %{value}"
+
+msgid "Mirroring base directory (%{directory}) is not writable by user '%{user}'"
+msgstr "ユーザ '%{user}' はミラーリングのベースディレクトリ (%{directory}) に書き込むことができません"
+
+msgid "Run as root or adjust the permissions."
+msgstr "root で実行するか、パーミッションを調整してください。"
+
+msgid "Credentials file (%{file}) is not readable by user '%{user}'"
+msgstr "ユーザ '%{user}' は資格情報ファイル (%{file}) を読み込むことができません"
+
+msgid "Error loading database config."
+msgstr "データベース設定の読み込み中にエラーが発生しました。"
+
+msgid "Please make sure that %{path} is readable by the rmt process and has your database configured."
+msgstr "rmt プロセスが %{path} を読み込めること、およびデータベースが設定されていることを確認してください。"
+
+msgid "Interrupted! You might need to rerun this command to have a consistent state."
+msgstr "中断されました。整合性のある状態にするには、このコマンドを再実行する必要がある場合があります。"
+
+msgid "The command exited with errors."
+msgstr "コマンドはエラーで終了しました。"
+
+msgid "Request timed out"
+msgstr "リクエストがタイムアウトしました"
+
+msgid "Failed to connect: %{message}"
+msgstr "接続に失敗しました: %{message}"
+
+msgid "Access denied, please check your subscriptions"
+msgstr "アクセスが拒否されました。サブスクリプションを確認してください"
+
+msgid "Unknown repository type"
+msgstr "不明なリポジトリの種類です"
+
+msgid "Encountered an error validating %{host}. Be sure to add http/https if it's an absolute url, i.e IP Address"
+msgstr "%{host} の検証中にエラーが発生しました。IP アドレスなどの絶対 URL の場合は、http/https を付けてください"
+
+msgid "RMT version %{version}"
+msgstr "RMT バージョン %{version}"
+
+msgid "Hit payload limit with: %{limit}"
+msgstr "ペイロードの上限に達しました: %{limit}"
+
+msgid "Request to: %{url}"
+msgstr "リクエスト先: %{url}"
+
+msgid "Response: %{body}"
+msgstr "応答: %{body}"
+
+msgid "GPG command failed with %{status}: %{command}"
+msgstr "GPG コマンドが %{status} で失敗しました: %{command}"
+
+msgid "GPG output: %{output}"
+msgstr "GPG の出力: %{output}"
+
+msgid "GPG command: %{command}"
+msgstr "GPG コマンド: %{command}"
+
+# Corrections of entries of the catalog of RMT (rmt.po).
+
+# The text in rmt.po has a placeholder that the message does not have:
+#   有効なリポジトリのみがデフォルトで表示されます。すべてのリポジトリを表示するには「%{command}」オプションを使用します。
+msgid "Only enabled repositories are shown by default. Use the '%{option}' option to see all repositories."
+msgstr "有効なリポジトリのみがデフォルトで表示されます。すべてのリポジトリを表示するには「%{option}」オプションを使用します。"

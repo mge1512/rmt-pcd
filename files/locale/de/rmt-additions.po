@@ -1,0 +1,268 @@
+# Additional German translations for rmt-cli.
+#
+# This file has translations that the catalog of RMT in the same
+# directory (rmt.po) does not have. It also corrects some entries of
+# that catalog. rmt-cli looks into this file first.
+#
+# An AI model (Claude Fable 5.2) wrote these translations on 2026-12-26
+# for the PCD specification of RMT. No native speaker has checked them
+# yet.
+#
+# This file is distributed under the same license as the rmt package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rmt\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-12-26 09:44+0000\n"
+"Last-Translator: Claude Fable 5.2 <noreply@anthropic.com>\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+# Messages whose entries in the catalog of RMT (rmt.po) have the flag for a
+# text that needs a check. RMT does not use such an entry.
+
+msgid "Extracting package list from metadata"
+msgstr "Paketliste wird aus Metadaten extrahiert"
+
+msgid "Mirroring metadata files"
+msgstr "Metadatendateien werden gespiegelt"
+
+msgid "Mirroring new packages"
+msgstr "Neue Pakete werden gespiegelt"
+
+msgid "Mirroring packages"
+msgstr "Pakete werden gespiegelt"
+
+# Messages of RMT that are newer than its catalog.
+
+msgid "%{matched} systems last seen before %{before}"
+msgstr "%{matched} Systeme zuletzt vor %{before} gesehen"
+
+msgid "%{n_systems_destroyed} systems destroyed"
+msgstr "%{n_systems_destroyed} Systeme gelöscht"
+
+msgid "%{remaining_systems} systems to be deleted"
+msgstr "%{remaining_systems} Systeme sind noch zu löschen"
+
+msgid "Also compare SHA256 checksums of local packages, not only file sizes. Implies --revalidate. Overrides mirroring.verify_checksums"
+msgstr "Auch die SHA256-Prüfsummen lokaler Pakete vergleichen, nicht nur die Dateigrößen. Schließt --revalidate ein. Setzt mirroring.verify_checksums außer Kraft"
+
+msgid "Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation."
+msgstr "--no-revalidate kann nicht mit --verify-checksums kombiniert werden, da die Prüfsummenverifizierung eine erneute Validierung der Repodata erfordert."
+
+msgid "Check all package files, even if repodata did not change (--no-revalidate: only changed). Overrides mirroring.revalidate_repodata"
+msgstr "Alle Paketdateien prüfen, auch wenn sich die Repodata nicht geändert haben (--no-revalidate: nur geänderte). Setzt mirroring.revalidate_repodata außer Kraft"
+
+msgid "Could not delete all systems last seen before %{before}: %{message}"
+msgstr "Nicht alle Systeme, die zuletzt vor %{before} gesehen wurden, konnten gelöscht werden: %{message}"
+
+msgid "Could not get all systems last seen before %{before}: %{error_class} %{message}"
+msgstr "Nicht alle Systeme, die zuletzt vor %{before} gesehen wurden, konnten ermittelt werden: %{error_class} %{message}"
+
+msgid "Debian metadata revalidation disabled: checking only updated metadata files"
+msgstr "Erneute Validierung der Debian-Metadaten deaktiviert: nur aktualisierte Metadatendateien werden geprüft"
+
+msgid "Debian metadata revalidation enabled: checking all metadata files"
+msgstr "Erneute Validierung der Debian-Metadaten aktiviert: alle Metadatendateien werden geprüft"
+
+msgid "Error while purging systems: %{error_class} %{message}. Attempt %{attempts}/%{max}, retrying in %{delay} seconds"
+msgstr "Fehler beim Entfernen von Systemen: %{error_class} %{message}. Versuch %{attempts}/%{max}, erneuter Versuch in %{delay} Sekunden"
+
+msgid "Error while purging the systems: %{error_class} %{message}, all %{all} systems could not be removed, %{remaining} systems still in the database"
+msgstr "Fehler beim Entfernen der Systeme: %{error_class} %{message}. Es konnten nicht alle %{all} Systeme entfernt werden, %{remaining} Systeme sind noch in der Datenbank"
+
+msgid "No systems to be purged on this RMT instance. All systems have contacted RMT after %{before}."
+msgstr "Auf dieser RMT-Instanz sind keine Systeme zu entfernen. Alle Systeme sind nach %{before} mit RMT in Kontakt getreten."
+
+msgid "Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O."
+msgstr "Prüfsummenverifizierung der Pakete aktiviert: Für alle lokalen Pakete werden kryptografische Hashes berechnet. Dies erhöht die Datenträger-E/A."
+
+msgid "Purged all systems that have not contacted this RMT since %{before}."
+msgstr "Alle Systeme, die seit %{before} nicht mit diesem RMT in Kontakt getreten sind, wurden entfernt."
+
+msgid "Purged some systems that have not contacted this RMT since %{before}."
+msgstr "Einige Systeme, die seit %{before} nicht mit diesem RMT in Kontakt getreten sind, wurden entfernt."
+
+msgid "Repodata revalidation disabled: checking only updated repodata files"
+msgstr "Erneute Validierung der Repodata deaktiviert: nur aktualisierte Repodata-Dateien werden geprüft"
+
+msgid "Repodata revalidation enabled: checking all repodata files"
+msgstr "Erneute Validierung der Repodata aktiviert: alle Repodata-Dateien werden geprüft"
+
+msgid "Setting architecture for %{product} to `unknown`"
+msgstr "Architektur für %{product} wird auf `unknown` gesetzt"
+
+msgid "Skipping mirroring of redirected repository: %{repo_name}"
+msgstr "Spiegeln des umgeleiteten Repositorys wird übersprungen: %{repo_name}"
+
+msgid "Systems that have not contacted this RMT since %{before} may still be in this RMT"
+msgstr "Systeme, die seit %{before} nicht mit diesem RMT in Kontakt getreten sind, befinden sich möglicherweise noch in diesem RMT"
+
+msgid "do not show system details before deletion"
+msgstr "Systemdetails vor dem Löschen nicht anzeigen"
+
+msgid "Do you want to delete all the matching systems that contacted this RMT before %{before}?"
+msgstr "Möchten Sie alle passenden Systeme löschen, die vor %{before} mit diesem RMT in Kontakt getreten sind?"
+
+# Messages that only the PCD specification of rmt-cli has.
+
+msgid "Repository by ID %{id} is not attached to product '%{name}'."
+msgstr "Das Repository mit der ID %{id} ist nicht mit dem Produkt '%{name}' verbunden."
+
+msgid "%{file} is not a JSON list."
+msgstr "%{file} ist keine JSON-Liste."
+
+msgid "Cannot change to user '_rmt' and group 'nginx'."
+msgstr "Wechsel zu Benutzer '_rmt' und Gruppe 'nginx' nicht möglich."
+
+msgid "The configuration file %{path} is not a YAML mapping."
+msgstr "Die Konfigurationsdatei %{path} ist keine YAML-Zuordnung."
+
+msgid "Unknown database adapter %{value}. Use mysql2, postgresql or sqlite3."
+msgstr "Unbekannter Datenbankadapter %{value}. Verwenden Sie mysql2, postgresql oder sqlite3."
+
+msgid "The database file %{value} is not an absolute path."
+msgstr "Die Datenbankdatei %{value} ist kein absoluter Pfad."
+
+msgid "The database port %{value} is not a number from 1 to 65535."
+msgstr "Der Datenbankport %{value} ist keine Zahl von 1 bis 65535."
+
+msgid "Cannot open the database file '%{path}'. Make sure that the user '%{user}' can read and write it."
+msgstr "Die Datenbankdatei '%{path}' kann nicht geöffnet werden. Stellen Sie sicher, dass der Benutzer '%{user}' sie lesen und schreiben kann."
+
+msgid "SCC repository %{id} is not in the database."
+msgstr "Das SCC-Repository %{id} ist nicht in der Datenbank vorhanden."
+
+# Messages that RMT writes in English in every language.
+
+msgid "Could not find command \"%{word}\"."
+msgstr "Befehl \"%{word}\" konnte nicht gefunden werden."
+
+msgid "Ambiguous command %{word} matches [%{names}]"
+msgstr "Mehrdeutiger Befehl %{word} entspricht [%{names}]"
+
+msgid "No value provided for option '--%{name}'"
+msgstr "Kein Wert für die Option '--%{name}' angegeben"
+
+msgid "Expected numeric value for '--%{name}'; got \"%{value}\""
+msgstr "Numerischer Wert für '--%{name}' erwartet, erhalten: \"%{value}\""
+
+msgid "ERROR: \"%{command}\" was called with no arguments"
+msgstr "FEHLER: \"%{command}\" wurde ohne Argumente aufgerufen"
+
+msgid "ERROR: \"%{command}\" was called with arguments [%{arguments}]"
+msgstr "FEHLER: \"%{command}\" wurde mit den Argumenten [%{arguments}] aufgerufen"
+
+msgid "Usage: \"%{usage}\""
+msgstr "Aufruf: \"%{usage}\""
+
+msgid "Usage:"
+msgstr "Aufruf:"
+
+msgid "Options:"
+msgstr "Optionen:"
+
+msgid "Description:"
+msgstr "Beschreibung:"
+
+msgid "Default: %{value}"
+msgstr "Standardeinstellung: %{value}"
+
+msgid "Mirroring base directory (%{directory}) is not writable by user '%{user}'"
+msgstr "Benutzer '%{user}' kann nicht in das Basisverzeichnis für die Spiegelung (%{directory}) schreiben"
+
+msgid "Run as root or adjust the permissions."
+msgstr "Führen Sie den Befehl als root aus oder passen Sie die Berechtigungen an."
+
+msgid "Credentials file (%{file}) is not readable by user '%{user}'"
+msgstr "Benutzer '%{user}' kann die Datei mit dem Berechtigungsnachweis (%{file}) nicht lesen"
+
+msgid "Error loading database config."
+msgstr "Fehler beim Laden der Datenbankkonfiguration."
+
+msgid "Please make sure that %{path} is readable by the rmt process and has your database configured."
+msgstr "Stellen Sie sicher, dass der RMT-Prozess %{path} lesen kann und dass Ihre Datenbank darin konfiguriert ist."
+
+msgid "Interrupted! You might need to rerun this command to have a consistent state."
+msgstr "Unterbrochen! Möglicherweise müssen Sie diesen Befehl erneut ausführen, um einen konsistenten Zustand zu erreichen."
+
+msgid "The command exited with errors."
+msgstr "Der Befehl wurde mit Fehlern beendet."
+
+msgid "Request timed out"
+msgstr "Zeitüberschreitung der Anforderung"
+
+msgid "Failed to connect: %{message}"
+msgstr "Verbindung fehlgeschlagen: %{message}"
+
+msgid "Access denied, please check your subscriptions"
+msgstr "Zugriff verweigert. Überprüfen Sie Ihre Abonnements"
+
+msgid "Unknown repository type"
+msgstr "Unbekannter Repository-Typ"
+
+msgid "Encountered an error validating %{host}. Be sure to add http/https if it's an absolute url, i.e IP Address"
+msgstr "Fehler bei der Überprüfung von %{host}. Geben Sie http/https an, wenn es sich um eine absolute URL handelt, z. B. eine IP-Adresse"
+
+msgid "RMT version %{version}"
+msgstr "RMT-Version %{version}"
+
+msgid "Hit payload limit with: %{limit}"
+msgstr "Nutzlastgrenze erreicht mit: %{limit}"
+
+msgid "Request to: %{url}"
+msgstr "Anforderung an: %{url}"
+
+msgid "Response: %{body}"
+msgstr "Antwort: %{body}"
+
+msgid "GPG command failed with %{status}: %{command}"
+msgstr "GPG-Befehl fehlgeschlagen mit %{status}: %{command}"
+
+msgid "GPG output: %{output}"
+msgstr "GPG-Ausgabe: %{output}"
+
+msgid "GPG command: %{command}"
+msgstr "GPG-Befehl: %{command}"
+
+# Corrections of entries of the catalog of RMT (rmt.po).
+
+# The text in rmt.po has a placeholder that the message does not have:
+#   Ein Repository durch ID %{url} ist bereits vorhanden.
+msgid "A repository by the ID %{id} already exists."
+msgstr "Ein Repository mit ID %{id} ist bereits vorhanden."
+
+# The text in rmt.po has a placeholder that the message does not have:
+#   Produkt mit ID %{id} nicht gefunden
+msgid "Product with ID %{target} not found"
+msgstr "Produkt mit ID %{target} nicht gefunden"
+
+# The text in rmt.po has a placeholder that the message does not have:
+#   RMT spiegelt die angegebenen Repositorys in %{Datei} auf PATH, normalerweise ein tragbares Speichergerät.
+msgid "RMT will mirror the specified repositories in %{file} to PATH, usually a portable storage device."
+msgstr "RMT spiegelt die angegebenen Repositorys in %{file} auf PATH, normalerweise ein tragbares Speichergerät."
+
+# The text in rmt.po says something else than the message:
+#   Mindestens ein ausgewähltes Gerät ist bereits konfiguriert. Beenden Sie die Konfiguration oder warten Sie, bis sie beendet ist.
+msgid "Another instance of this command is already running. Terminate the other instance or wait for it to finish."
+msgstr "Eine andere Instanz dieses Befehls wird bereits ausgeführt. Beenden Sie die andere Instanz oder warten Sie, bis sie beendet ist."
+
+# The text in rmt.po says something else than the message:
+#   Produkt mit ID %{id} nicht gefunden.
+msgid "Repository by ID %{id} not found."
+msgstr "Repository mit ID %{id} nicht gefunden."
+
+# The text in rmt.po says something else than the message:
+#   Zuletzt gespiegelt
+msgid "not mirrored"
+msgstr "nicht gespiegelt"
+
+# The text in rmt.po says something else than the message:
+#   SCC-API-Anforderung fehlgeschlagen. Fehlerdetails:\nAnfrage-URL: %{url}\nAntwort-Code: %{code}\nRückgabecode: %{return_code}\nAntwort-Text: %{return_code}\n%{body}
+msgid "SCC API request failed. Error details:\nRequest URL: %{url}\nResponse code: %{code}\nReturn code: %{return_code}\nResponse body:\n%{body}"
+msgstr "SCC-API-Anforderung fehlgeschlagen. Fehlerdetails:\nAnfrage-URL: %{url}\nAntwort-Code: %{code}\nRückgabecode: %{return_code}\nAntwort-Text:\n%{body}"

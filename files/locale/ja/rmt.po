@@ -1,0 +1,991 @@
+# Japanese translations for rmt.
+# Copyright (C) 2019-2023
+# This file is distributed under the same license as the rmt package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: rmt 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2023-10-10 05:15+0000\n"
+"Last-Translator: Yasuhiko Kamata <belphegor@belbel.or.jp>\n"
+"Language-Team: Japanese <https://l10n.opensuse.org/projects/rmt/i18n/ja/>\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 4.9.1\n"
+
+msgid "%s is not yet activated on the system."
+msgstr "%s はシステム上でまだ有効化されていません。"
+
+msgid "%{count} file"
+msgid_plural "%{count} files"
+msgstr[0] "%{count} 個のファイル"
+
+msgid "%{db_entries} database entry"
+msgid_plural "%{db_entries} database entries"
+msgstr[0] "%{db_entries} 個のデータベース項目"
+
+msgid "%{file} - File does not exist"
+msgstr "%{file} - ファイルが存在しません"
+
+msgid "%{file} - request failed with HTTP status code %{code}, return code '%{return_code}'"
+msgstr "%{file} - HTTP 状態コード %{code} および終了コード '%{return_code}' でリクエストが失敗しました"
+
+msgid "%{file} does not exist."
+msgstr "%{file} は存在しません。"
+
+msgid "%{path} is not a directory."
+msgstr "%{path} はディレクトリではありません。"
+
+msgid "%{path} is not writable by user %{username}."
+msgstr "%{path} はユーザ %{username} による書き込みはできません。"
+
+msgid "* %{name} (id: %{id}) (%{mandatory}, %{enabled}, %{mirrored_at})"
+msgstr "* %{name} (ID: %{id}) (%{mandatory}, %{enabled}, %{mirrored_at})"
+
+msgid "A repository by the ID %{id} already exists."
+msgstr "ID %{id} のリポジトリはすでに存在しています。"
+
+msgid "A repository by the URL %{url} already exists (ID %{id})."
+msgstr "URL %{url} のリポジトリはすでに存在しています (ID %{id}) 。"
+
+msgid "Added association between %{repo} and product %{product}"
+msgstr "%{repo} と製品 %{product} の関連付けを追加しました"
+
+msgid "Adding/Updating product %{product}"
+msgstr "製品 %{product} を追加／更新しています"
+
+msgid "All repositories have already been disabled."
+msgstr "すべてのリポジトリはすでに無効化されています。"
+
+msgid "All repositories have already been enabled."
+msgstr "すべてのリポジトリはすでに有効化されています。"
+
+msgid "Another instance of this command is already running. Terminate the other instance or wait for it to finish."
+msgstr "同じコマンドが既に動作しています。既に実行されているほうを終了するか、処理が完了するまでお待ちください。"
+
+#. i18n: architecture
+msgid "Arch"
+msgstr "アーチ"
+
+msgid "Architecture"
+msgstr "アーキテクチャ"
+
+msgid "Ask for confirmation or do not ask for confirmation and require no user interaction"
+msgstr "確認を行うか、もしくは確認を求めずにユーザ操作を不要とするか"
+
+msgid "Attach an existing custom repository to a product"
+msgstr "既存のカスタムリポジトリを製品にアタッチする"
+
+msgid "Attached repository to product '%{product_name}'."
+msgstr "リポジトリを製品「%{product_name}」にアタッチしました。"
+
+msgid "By default, inactive systems are those that have not contacted RMT in any way in the past 3 months. You can override this with the '-b / --before' flag."
+msgstr "既定では、稼働していないシステムとは 3 ヶ月以上にわたって RMT で通信を行っていないシステムのことを指します。期間を調整したい場合は、 '-b / --before' フラグで指定してください。"
+
+msgid "Cannot connect to database server. Ensure its credentials are correctly configured in '%{path}' or configure RMT with YaST ('%{command}')."
+msgstr "データベースサーバに接続できません。資格情報が「%{path}」で正しく設定されていることを確認するか、YaST (「%{command}」) を使用してRMTを設定してください。"
+
+msgid "Cannot connect to database server. Make sure it is running and its credentials are configured in '%{path}'."
+msgstr "データベースサーバに接続できません。データベースサーバが動作していること、およびその資格情報が「%{path}」で設定されていることを確認してください。"
+
+msgid "Cannot deactivate the product \"%s\". Other activated products depend upon it."
+msgstr "製品「%s」を非アクティブ化できません。アクティブ化されている他の製品がその製品に依存しています。"
+
+msgid "Cannot find product by ID %{id}."
+msgstr "ID %{id} の製品が見つかりません。"
+
+msgid "Check out %{url}"
+msgstr "チェックアウト %{url}"
+
+msgid "Checksum doesn't match"
+msgstr "チェックサムが一致しません"
+
+msgid "Clean cancelled."
+msgstr "クリーンアップをキャンセルしました。"
+
+msgid "Clean dangling files and their database entries"
+msgstr "不要なファイルとデータベース項目をクリーンアップする"
+
+msgid ""
+"Clean dangling package files based on current repository metadata.\n"
+"\n"
+"This command scans the mirror directory for 'repomd.xml' files, parses the\n"
+"metadata files, and compares their content with files on disk. Files not\n"
+"listed in the metadata and at least 2 days old are considered dangling.\n"
+"\n"
+"Then, it removes all dangling files from disk along with any associated database entries.\n"
+msgstr ""
+"現在のリポジトリデータを元に、不要なパッケージファイルをクリーンアップします。\n"
+"\n"
+"このコマンドはミラーディレクトリの 'repomd.xml' ファイルを読み込んでメタデータファイルを処理したあと、\n"
+"ディスク内に保存されたコンテンツとの比較処理を行います。メタデータ内に書かれておらず、かつ 2 日以上が\n"
+"経過したファイルを不要と判断します。\n"
+"\n"
+"その後、全ての不要なファイルと関連するデータベース項目を削除します。\n"
+
+msgid "Clean dangling package files, based on current repository data."
+msgstr "現在のリポジトリデータを元に、不要なパッケージファイルをクリーンアップします。"
+
+msgid "Clean finished. An estimated %{total_file_size} was removed."
+msgstr "クリーンアップが完了しました。推定 %{total_file_size} が削除されました。"
+
+msgid "Cleaned %{file_count_text} (%{total_size}), %{db_entries}."
+msgstr "%{file_count_text} 個 (%{total_size}) のファイルと %{db_entries} 個のデータベース項目をクリーンアップしました。"
+
+msgid "Cleaned '%{file_name}' (%{file_size}%{hardlink}), %{db_entries}."
+msgstr "'%{file_name}' (%{file_size}%{hardlink}) と %{db_entries} 個のデータベース項目をクリーンアップしました。"
+
+msgid "Commands:"
+msgstr "コマンド:"
+
+msgid "Could not create a temporary directory: %{error}"
+msgstr "一時ディレクトリを作成できませんでした: %{error}"
+
+msgid "Could not create deduplication hardlink: %{error}."
+msgstr "重複排除のハードリンクを作成できませんでした: %{error} 。"
+
+msgid "Could not create local directory %{dir} with error: %{error}"
+msgstr "ローカルディレクトリ %{dir} がエラー: %{error} で作成できませんでした"
+
+msgid "Could not find system with login \\\"%{login}\\\" and password \\\"%{password}\\\""
+msgstr "ログイン「%{login}」とパスワード「%{password}」を持つシステムが見つかりませんでした"
+
+msgid "Could not mirror SUSE Manager product tree with error: %{error}"
+msgstr "SUSE Manager 製品ツリーが下記のエラーでミラーリングできませんでした: %{error}"
+
+msgid "Could not read '%{file}': %{error}"
+msgstr "'%{file}' を読み込めませんでした: %{error}"
+
+msgid "Couldn't add custom repository."
+msgstr "カスタムリポジトリを追加できませんでした。"
+
+msgid "Couldn't sync %{count} systems."
+msgstr "%{count} 個のシステムを同期できませんでした。"
+
+msgid "Creates a custom repository."
+msgstr "カスタムリポジトリを作成します。"
+
+msgid "Deleting locally mirrored files from repository '%{repo}'..."
+msgstr "リポジトリ '%{repo}' から、ローカルにミラーされているファイルを削除しています..."
+
+msgid "Description"
+msgstr "説明"
+
+msgid "Description: %{description}"
+msgstr "説明: %{description}"
+
+msgid "Detach an existing custom repository from a product"
+msgstr "製品から既存のカスタムリポジトリをデタッチする"
+
+msgid "Detached repository from product '%{product_name}'."
+msgstr "リポジトリを製品「%{product_name}」からデタッチしました。"
+
+msgid "Directory: %{dir}"
+msgstr "ディレクトリ: %{dir}"
+
+msgid "Disable mirroring of custom repositories by a list of IDs"
+msgstr "ID によるカスタムリポジトリのミラーリングを無効化する"
+
+msgid "Disable mirroring of custom repository by a list of IDs"
+msgstr "ID リストによるカスタムリポジトリのミラーリングを無効化する"
+
+msgid "Disable mirroring of product repositories by a list of product IDs or product strings."
+msgstr "製品IDまたは製品文字列のリストにより、製品リポジトリのミラーリングを無効にします。"
+
+msgid "Disable mirroring of repositories by a list of repository IDs"
+msgstr "リポジトリIDのリストによりリポジトリのミラーリングを無効にする"
+
+msgid "Disabled repository %{repository}."
+msgstr "無効化されたリポジトリ %{repository}。"
+
+msgid "Disabling %{product}:"
+msgstr "%{product} の無効化:"
+
+msgid "Displays product with all its repositories and their attributes."
+msgstr "製品に対応する全てのリポジトリと、それらの属性を表示しています。"
+
+msgid "Do not ask anything; use default answers automatically. Default: false"
+msgstr "何も問い合わせを表示せず、自動で既定値を応答する (既定値: いいえ)"
+
+msgid "Do not fail the command if product is in alpha or beta stage"
+msgstr "製品がアルファ版またはベータ版の場合、コマンドを失敗させない"
+
+msgid "Do not import system hardware info from MachineData table"
+msgstr "MachineData テーブルからシステムハードウエアの情報を取り込まない"
+
+msgid "Do not import the systems that were registered to the SMT"
+msgstr "SMT に登録されたシステムをインポートしない"
+
+msgid "Do you have any suggestions for improvement? We would love to hear from you!"
+msgstr "改善するためのご提案がございましたらぜひお聞かせください!"
+
+msgid "Do you want to delete these systems?"
+msgstr "これらのシステムを削除してよろしいですか？"
+
+msgid "Don't Mirror"
+msgstr "ミラーリングしない"
+
+msgid "Downloading %{file_reference} failed with %{message}. Retrying %{retries} more times after %{seconds} seconds"
+msgstr "%{file_reference} のダウンロードが %{message} で失敗しました。 %{seconds} 秒後に%{retries} 回再試行します"
+
+msgid "Downloading data from SCC"
+msgstr "SCCからデータをダウンロードしています"
+
+msgid "Downloading repo signature/key failed with: %{message}, HTTP code %{http_code}"
+msgstr "リポジトリの署名もしくは鍵のダウンロードに失敗しました: %{message}, HTTP コード %{http_code}"
+
+msgid "Duplicate entry for system %{system}, skipping"
+msgstr "システム %{system} に対する項目が重複しているため、読み飛ばしています"
+
+msgid "Enable debug output"
+msgstr "デバッグ出力を有効にする"
+
+msgid "Enable mirroring of custom repositories by a list of IDs"
+msgstr "ID のリストによるカスタムリポジトリのミラーリングを有効化する"
+
+msgid "Enable mirroring of product repositories by a list of product IDs or product strings."
+msgstr "製品IDまたは製品文字列のリストにより製品リポジトリのミラーリングを有効にする。"
+
+msgid "Enable mirroring of repositories by a list of repository IDs"
+msgstr "リポジトリIDのリストによりリポジトリのミラーリングを有効にする"
+
+msgid "Enabled mirroring for repository %{repo}"
+msgstr "リポジトリ %{repo} のミラーリングを有効にしました"
+
+msgid "Enabled repository %{repository}."
+msgstr "リポジトリ %{repository} を有効にしました。"
+
+msgid "Enables all free modules for a product"
+msgstr "製品のすべての無料モジュールを有効にする"
+
+msgid "Enabling %{product}:"
+msgstr "%{product} の有効化:"
+
+msgid "Enter a value:"
+msgstr "値を入力してください:"
+
+msgid "Error while mirroring license files: %{error}"
+msgstr "ライセンスファイルのミラーリング時にエラーが発生しました: %{error}"
+
+msgid "Error while mirroring metadata: %{error}"
+msgstr "メタデータのミラーリング中にエラーが発生しました: %{error}"
+
+msgid "Error while mirroring packages: %{error}"
+msgstr "パッケージのミラーリング中にエラーが発生しました: %{error}"
+
+msgid "Error while mirroring repository: %{error}"
+msgstr "リポジトリのミラーリング中にエラーが発生しました: %{error}"
+
+msgid "Error while moving files %{glob} to %{dest}: %{error}"
+msgstr "ファイル %{glob} を %{dest} に移動する際にエラーが発生しました: %{error}"
+
+msgid "Examples"
+msgstr "例"
+
+msgid "Examples:"
+msgstr "例:"
+
+msgid "Export commands for Offline Sync"
+msgstr "オフライン同期用コマンドのエクスポート"
+
+msgid "Exporting data from SCC to %{path}"
+msgstr "SCCから %{path} にデータをエクスポートしています"
+
+msgid "Exporting orders"
+msgstr "オーダーをエクスポートしています"
+
+msgid "Exporting products"
+msgstr "製品をエクスポートしています"
+
+msgid "Exporting repositories"
+msgstr "リポジトリをエクスポートしています"
+
+msgid "Exporting subscriptions"
+msgstr "サブスクリプションをエクスポートしています"
+
+#, fuzzy
+msgid "Extracting package list from metadata"
+msgstr "n"
+
+msgid "Failed to download %{failed_count} files"
+msgstr "%{failed_count} 個のファイルのダウンロードに失敗しました"
+
+msgid "Failed to export the SUSE Manager product tree: %{error_message}"
+msgstr "SUSE Manager 製品ツリーのエクスポートに失敗しました: %{error_message}"
+
+msgid "Failed to import system %{system}"
+msgstr "システム %{system} の取り込みに失敗しました"
+
+msgid "Failed to import the suma product tree: %{error_message}"
+msgstr "suma 製品ツリーの取り込みに失敗しました: %{error_message}"
+
+msgid "Failed to sync systems: %{error}"
+msgstr "システムの同期に失敗しました: %{error}"
+
+msgid "Filter BYOS systems using RMT as a proxy"
+msgstr "RMT をプロキシとして使用して BYOS システムをフィルタする"
+
+msgid "Forward registered systems data to SCC"
+msgstr "SCC に登録済みのシステムを転送する"
+
+msgid "Found product by target %{target}: %{products}."
+msgid_plural "Found products by target %{target}: %{products}."
+msgstr[0] "ターゲット %{target} により製品を検出しました: %{products}。"
+
+msgid "GPG key import failed"
+msgstr "GPG 鍵の取り込みに失敗しました"
+
+msgid "GPG signature verification failed"
+msgstr "GPG の署名検証に失敗しました"
+
+msgid "Hardware information stored for system %{system}"
+msgstr "システム %{system} に保存されるハードウェア情報"
+
+msgid "Hostname"
+msgstr "ホスト名"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Import commands for Offline Sync"
+msgstr "オフライン同期用コマンドのインポート"
+
+msgid "Importing SCC data from %{path}"
+msgstr "%{path} からSCCデータをインポートしています"
+
+msgid "Invalid system credentials"
+msgstr "無効なシステム資格情報"
+
+msgid "Last Mirrored"
+msgstr "前回のミラーリング"
+
+msgid "Last mirrored"
+msgstr "前回のミラーリング"
+
+msgid "Last seen"
+msgstr "最終確認"
+
+msgid "List all custom repositories"
+msgstr "すべてのカスタムリポジトリを一覧表示する"
+
+msgid "List all products, including ones which are not marked to be mirrored"
+msgstr "ミラーリング対象にマーク付けされていない製品を含む、すべての製品を一覧表示する"
+
+msgid "List all registered systems"
+msgstr "全登録済みシステムの一覧"
+
+msgid "List all repositories, including ones which are not marked to be mirrored"
+msgstr "ミラーリング対象にマーク付けされていないリポジトリを含む、すべてのリポジトリを一覧表示する"
+
+msgid "List and manipulate registered systems"
+msgstr "登録済みシステムの一覧表示と操作"
+
+msgid "List and modify custom repositories"
+msgstr "カスタムリポジトリを一覧表示および変更する"
+
+msgid "List and modify products"
+msgstr "製品を一覧表示および変更する"
+
+msgid "List and modify repositories"
+msgstr "リポジトリを一覧表示および変更する"
+
+msgid "List files during the cleaning process."
+msgstr "クリーンアップ処理の際にファイルを一覧表示する。"
+
+msgid "List products which are marked to be mirrored."
+msgstr "ミラーリング対象にマーク付けされている製品を一覧表示します。"
+
+msgid "List registered systems."
+msgstr "登録済みのシステムを一覧表示します。"
+
+msgid "List repositories which are marked to be mirrored"
+msgstr "ミラーリング対象にマーク付けされているリポジトリを一覧表示します"
+
+msgid "Loading product data from SCC"
+msgstr "SCC から製品データを読み込んでいます"
+
+msgid "Loading repository data from SCC"
+msgstr "SCC からリポジトリデータを読み込んでいます"
+
+msgid "Loading subscription data from SCC"
+msgstr "SCC からサブスクリプションデータを読み込んでいます"
+
+msgid "Login"
+msgstr "ログイン"
+
+msgid "Mandatory"
+msgstr "必須"
+
+msgid "Mandatory?"
+msgstr "必須ですか?"
+
+msgid "Mirror"
+msgstr "ミラーリング"
+
+msgid "Mirror all enabled repositories"
+msgstr "有効化されている全てのリポジトリをミラーリングする"
+
+msgid "Mirror enabled repositories for a product with given product IDs"
+msgstr "指定された ID を持つ製品向けの有効化されたリポジトリをミラーリングする"
+
+msgid "Mirror enabled repositories with given repository IDs"
+msgstr "指定された ID を持つ有効化されたリポジトリをミラーリングする"
+
+msgid "Mirror repos at given path"
+msgstr "指定されたパスのリポジトリをミラーリングする"
+
+msgid "Mirror repos from given path"
+msgstr "指定されたパスからリポジトリをミラーリングする"
+
+msgid "Mirror repositories"
+msgstr "リポジトリをミラーリングする"
+
+msgid "Mirror?"
+msgstr "ミラーリングしますか?"
+
+msgid "Mirroring SUMA product tree failed: %{error_message}"
+msgstr "SUMA 製品ツリーのミラーリングに失敗しました: %{error_message}"
+
+msgid "Mirroring SUSE Manager product tree to %{dir}"
+msgstr "SUSE Manager製品ツリーを %{dir} にミラーリングしています"
+
+msgid "Mirroring complete."
+msgstr "ミラーリングが完了しました。"
+
+msgid "Mirroring completed with errors."
+msgstr "ミラーリングがエラーで終了しました。"
+
+#, fuzzy
+msgid "Mirroring metadata files"
+msgstr "ミラーリング"
+
+#, fuzzy
+msgid "Mirroring new packages"
+msgstr "ミラーリング"
+
+msgid "Mirroring of repository with ID %{repo_id} is not enabled"
+msgstr "ID %{repo_id} のリポジトリのミラーリングは有効化されていません"
+
+#, fuzzy
+msgid "Mirroring packages"
+msgstr "ミラーリング"
+
+msgid "Mirroring repository %{repo} to %{dir}"
+msgstr "リポジトリ %{repo} から %{dir} にミラーリングしています"
+
+msgid "Missing data files: %{files}"
+msgstr "データファイル: %{files} が見つかりません"
+
+msgid "Multiple base products found: '%s'."
+msgstr "複数の基本製品が見つかりました: 「%s」。"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "No base product found."
+msgstr "基本製品が見つかりません。"
+
+msgid "No custom repositories found."
+msgstr "カスタムリポジトリが見つかりません。"
+
+msgid "No dangling packages have been found!"
+msgstr "不要なパッケージは見つかりませんでした！"
+
+msgid "No matching products found in the database."
+msgstr "データベース内に一致する製品が見つかりません。"
+
+msgid "No product IDs supplied"
+msgstr "製品IDが提供されていません"
+
+msgid "No product found"
+msgstr "製品が見つかりません"
+
+msgid "No product found for target %{target}."
+msgstr "ターゲット %{target} 用の製品が見つかりません。"
+
+msgid "No product found on RMT for: %s"
+msgstr "次のための製品がRMT上に見つかりません: %s"
+
+msgid "No products attached to repository."
+msgstr "製品がリポジトリにアタッチされていません。"
+
+msgid "No repositories enabled."
+msgstr "リポジトリが有効化されていません。"
+
+msgid "No repositories found for product: %s"
+msgstr "製品: %s のリポジトリが見つかりません"
+
+msgid "No repository IDs supplied"
+msgstr "リポジトリ ID が指定されていません"
+
+msgid "No subscription found with this registration code"
+msgstr "この登録コードのサブスクリプションが見つかりません"
+
+msgid "Not Mandatory"
+msgstr "必須ではありません"
+
+msgid "Not all mandatory repositories are mirrored for product %s. Missing Repositories (by ids): %s. On the RMT server, the missing repositories can be enabled with: rmt-cli repos enable %s;  rmt-cli mirror"
+msgstr "一部の必須リポジトリが製品 %s 用にミラーリングされていません。ミラーリングされていないリポジトリは下記のとおりです (ID): %s 。なお、 RMT サーバ側で下記を実行することで、リポジトリの有効化を実施できます: rmt-cli repos enable %s;  rmt-cli mirror"
+
+msgid "Not yet activated Registration Code. Visit https://scc.suse.com to activate it."
+msgstr "登録コードがまだアクティブ化されていません。https://scc.suse.comにアクセスしてアクティブ化してください。"
+
+msgid "Now, it will parse all repomd.xml files, search for dangling packages on disk and clean them."
+msgstr "ここから全ての repomd.xml ファイルを処理します。これにより不要なパッケージファイルを検索し、クリーンアップ処理を行います。"
+
+msgid "Number of systems to display"
+msgstr "表示するシステムの数"
+
+msgid "Only '%{input}' will be accepted."
+msgstr "'%{input}' のみを受け付けることができます。"
+
+msgid "Only enabled products are shown by default. Use the '%{command}' option to see all products."
+msgstr "有効な製品のみがデフォルトで表示されます。すべての製品を表示するには「%{command}」オプションを使用します。"
+
+msgid "Only enabled repositories are shown by default. Use the '%{option}' option to see all repositories."
+msgstr "有効なリポジトリのみがデフォルトで表示されます。すべてのリポジトリを表示するには「%{command}」オプションを使用します。"
+
+msgid "Output data in CSV format"
+msgstr "CSVフォーマットの出力データ"
+
+msgid "Path to unpacked SMT data tarball"
+msgstr "展開したSMTデータtarballへのパス"
+
+msgid "Please answer"
+msgstr "回答を入力してください"
+
+msgid "Please provide a non-numeric ID for your custom repository."
+msgstr "カスタムリポジトリに対する数字ではない ID を入力してください。"
+
+msgid "Poking %{file_reference} failed with %{message}. Retrying %{retries} more times after %{seconds} seconds"
+msgstr "%{file_reference} の問い合わせが %{message} で失敗しました。 %{seconds} 秒後に %{retries} 回再試行します"
+
+msgid "Product"
+msgstr "製品"
+
+msgid "Product %{products} could not be found and was not disabled."
+msgid_plural "Products %{products} could not be found and were not disabled."
+msgstr[0] "製品 %{products} は見つかりませんでしたが、無効になっていません。"
+
+msgid "Product %{products} could not be found and was not enabled."
+msgid_plural "Products %{products} could not be found and were not enabled."
+msgstr[0] "製品 %{products} は見つかりませんでした。有効になっていません。"
+
+msgid "Product %{product} not found"
+msgstr "製品 %{product} が見つかりません"
+
+msgid ""
+"Product %{product} not found!\n"
+"Tried to attach custom repository %{repo} to product %{product},\n"
+"but that product was not found. Attach it to a different product\n"
+"by running '%{command}'\n"
+msgstr ""
+"製品 %{product} が見つかりません!\n"
+"カスタムリポジトリを %{repo} から製品 %{product} にアタッチしようと\n"
+"しましたが、その製品が見つかりませんでした。コマンド「%{command}」\n"
+"を実行して別の製品にアタッチしてください。\n"
+
+msgid "Product %{target} has no repositories enabled"
+msgstr "製品 %{target} には有効化されているリポジトリがありません"
+
+msgid "Product Architecture"
+msgstr "製品アーキテクチャ"
+
+msgid "Product ID"
+msgstr "製品ID"
+
+msgid "Product Name"
+msgstr "製品名"
+
+msgid "Product String"
+msgstr "製品文字列"
+
+msgid "Product Version"
+msgstr "製品バージョン"
+
+msgid "Product architecture (e.g., x86_64, aarch64)"
+msgstr "製品アーキテクチャ(例: x86_64, aarch64)"
+
+msgid "Product by ID %{id} not found."
+msgstr "ID %{id} の製品が見つかりません。"
+
+msgid "Product for target %{target} not found"
+msgstr "ターゲット %{target} に対する製品が見つかりませんでした"
+
+msgid "Product name (e.g., Basesystem, SLES)"
+msgstr "製品名(例: Basesystem, SLES)"
+
+msgid "Product version (e.g., 15, 15.1, '12 SP4')"
+msgstr "製品バージョン(例: 15, 15.1, '12 SP4')"
+
+msgid "Product with ID %{target} not found"
+msgstr "ID %{target} の製品が見つかりませんでした"
+
+msgid "Product: %{name} (ID: %{id})"
+msgstr "製品: %{name} (ID: %{id})"
+
+msgid "Products"
+msgstr "製品"
+
+msgid "Provide a custom ID instead of allowing RMT to generate one."
+msgstr "RMT に生成させるのではなく、独自の ID を指定してください。"
+
+msgid "RMT found locally mirrored files from the following repositories which are not marked to be mirrored:"
+msgstr "RMT は下記のリポジトリ内に、ミラーリング対象としてマークされていないミラー済みファイルを検出しました:"
+
+msgid "RMT found no repomd.xml files. Check if RMT is properly configured."
+msgstr "RMT は repomd.xml ファイルを検出できませんでした。 RMT が正しく設定されていることをお確かめください。"
+
+msgid "RMT found repomd.xml files: %{repomd_count}."
+msgstr "RMT は repomd.xml ファイルを %{repomd_count} 個検出しました。"
+
+msgid "RMT has not been synced to SCC yet. Please run '%{command}' before"
+msgstr "RMTがまだSCCと同期されていません。その前に「%{command}」を実行してください"
+
+msgid "RMT only found locally mirrored files of repositories that are marked to be mirrored."
+msgstr "RMT はミラーリング対象としてマークされているリポジトリのファイルのみを検出しました。"
+
+msgid "RMT will mirror the specified repositories in %{file} to PATH, usually a portable storage device."
+msgstr "RMT は %{file} 内にある指定リポジトリを PATH にミラーします。通常は可搬型のストレージデバイスです。"
+
+msgid "Read SCC data from given path"
+msgstr "指定されたパスから SCC データを読み込む"
+
+msgid "Registration time"
+msgstr "登録日時"
+
+msgid "Release Stage"
+msgstr "リリースステージ"
+
+msgid "Remove a custom repository"
+msgstr "カスタムリポジトリを削除する"
+
+msgid "Remove systems before the given date (format: \"<year>-<month>-<day>\")"
+msgstr "指定した日付以前のシステムを削除する (書式: \"<年>-<月>-<日>\")"
+
+msgid "Removed custom repository by ID %{id}."
+msgstr "ID %{id} によりカスタムリポジトリを削除しました。"
+
+msgid "Removes a system and its activations from RMT"
+msgstr "RMT からシステムを削除しアクティベーションを解除する"
+
+msgid "Removes a system and its activations from RMT."
+msgstr "RMT からシステムを削除しアクティベーションを解除します。"
+
+msgid "Removes inactive systems"
+msgstr "稼働していないシステムを削除する"
+
+msgid "Removes locally mirrored files of repositories which are not marked to be mirrored"
+msgstr "ミラーリング対象としてマークされていないリポジトリのミラー済みファイルを削除します"
+
+msgid "Removes old systems and their activations if they are inactive."
+msgstr "稼働していない古いシステムを削除し、アクティベーションも解除します。"
+
+msgid "Removing obsolete repositories"
+msgstr "廃止済みのリポジトリを削除しています"
+
+msgid "Repositories are not available for this product."
+msgstr "この製品に対してはリポジトリが提供されていません。"
+
+msgid "Repositories:"
+msgstr "リポジトリ:"
+
+msgid "Repository %{repo} was not found in RMT database, perhaps you no longer have a valid subscription for it"
+msgstr "リポジトリ %{repo} がRMTデータベースで見つかりませんでした。それに対する有効なサブスクリプションがない可能性があります"
+
+msgid "Repository '%{repo_name}' (%{repo_id}): %{error_message}"
+msgstr "リポジトリ '%{repo_name}' (%{repo_id}): %{error_message}"
+
+msgid "Repository by ID %{id} not found."
+msgstr "ID %{id} のリポジトリが見つかりません。"
+
+msgid "Repository by ID %{id} successfully disabled."
+msgstr "ID %{id} によりリポジトリが正常に無効化されました。"
+
+msgid "Repository by ID %{id} successfully enabled."
+msgstr "ID %{id} のリポジトリが正常に有効化されました。"
+
+msgid "Repository by ID %{repos} could not be found and was not disabled."
+msgid_plural "Repositories by IDs %{repos} could not be found and were not disabled."
+msgstr[0] "リポジトリ %{repos} が見つからなかったため、無効化されていません。"
+
+msgid "Repository by ID %{repos} could not be found and was not enabled."
+msgid_plural "Repositories by IDs %{repos} could not be found and were not enabled."
+msgstr[0] "リポジトリ %{repos} が見つからなかったため、有効化されていません。"
+
+msgid "Repository metadata signatures are missing"
+msgstr "リポジトリメタデータの署名がありません"
+
+msgid "Repository with ID %{repo_id} not found"
+msgstr "ID %{repo_id} のリポジトリが見つかりませんでした"
+
+msgid "Request URL"
+msgstr "リクエスト URL"
+
+msgid "Request error:"
+msgstr "リクエストエラー:"
+
+msgid "Requested service not found"
+msgstr "要求されたサービスが見つかりません"
+
+msgid "Required parameters are missing or empty: %s"
+msgstr "必須パラメータがないか空です: %s"
+
+msgid "Response HTTP status code"
+msgstr "HTTP 応答ステータスコード"
+
+msgid "Response body"
+msgstr "レスポンスボディ"
+
+msgid "Response headers"
+msgstr "レスポンスヘッダ"
+
+msgid "Run '%{command}' for more information on a command and its subcommands."
+msgstr "コマンドおよびそのサブコマンドの詳細については、「%{command}」を実行してください。"
+
+msgid "Run '%{command}' to synchronize with your SUSE Customer Center data first."
+msgstr "SUSE Customer Centerデータと同期するには、まず「%{command}」を実行してください。"
+
+msgid "Run the clean process without actually removing files."
+msgstr "ファイルを削除せずにクリーンアップ処理を動作させます。"
+
+msgid "Run this command on an online RMT."
+msgstr "このコマンドをオンラインの RMT で実行してください。"
+
+msgid ""
+"SCC API request failed. Error details:\n"
+"Request URL: %{url}\n"
+"Response code: %{code}\n"
+"Return code: %{return_code}\n"
+"Response body:\n"
+"%{body}"
+msgstr ""
+"SCC API リクエストが失敗しました。エラーの詳細:\n"
+"リクエスト URL: %{url}\n"
+"レスポンスコード: %{code}\n"
+"返却コード: %{return_code}\n"
+"レスポンスボディ:\n"
+"%{body}"
+
+msgid "SCC credentials not set."
+msgstr "SCC 資格情報が設定されていません。"
+
+msgid "Scanning the mirror directory for 'repomd.xml' files..."
+msgstr "ミラーディレクトリ内の 'repomd.xml' ファイルを検索しています..."
+
+msgid "Settings saved at %{file}."
+msgstr "%{file} に設定が保存されました。"
+
+msgid "Show RMT version"
+msgstr "RMTバージョンの表示"
+
+msgid "Showing last %{limit} registrations. Use the '--all' option to see all registered systems."
+msgstr "直近の %{limit} 件の登録のみを表示しています。全ての登録済みシステムを表示したい場合は、 '--all' オプションを指定してください。"
+
+msgid "Shows products attached to a custom repository"
+msgstr "カスタムリポジトリにアタッチされた製品を表示します"
+
+msgid "Store SCC data in files at given path"
+msgstr "指定されたパスのファイルのSCCデータを保存する"
+
+msgid "Store repository settings at given path"
+msgstr "指定されたパスにリポジトリ設定を保存する"
+
+msgid "Successfully added custom repository."
+msgstr "カスタムリポジトリが正常に追加されました。"
+
+msgid "Successfully removed system with login %{login}."
+msgstr "ログイン %{login} のシステムを削除しました。"
+
+msgid "Sync database with SUSE Customer Center"
+msgstr "SUSE Customer Centerとデータベースを同期する"
+
+msgid "Syncing %{count} updated system(s) to SCC"
+msgstr "%{count} 個の更新済みシステムを SCC に同期しています"
+
+msgid "Syncing de-registered system %{scc_system_id} to SCC"
+msgstr "システム %{scc_system_id} の登録解除情報を SCC と同期しています"
+
+msgid "Syncing systems to SCC is disabled by the configuration file, exiting."
+msgstr "SCC とのシステム同期は設定ファイルで無効化されています。終了します。"
+
+msgid "System %{system} not found"
+msgstr "システム %{system} が見つかりません"
+
+msgid "System with login %{login} cannot be removed."
+msgstr "ログイン %{login} のシステムは削除できません。"
+
+msgid "System with login %{login} not found."
+msgstr "ログイン %{login} のシステムが見つかりませんでした。"
+
+msgid "System with login \\\"%{login}\\\" (ID %{new_id}) authenticated and duplicated from ID %{base_id} due to token mismatch"
+msgstr "ログイン \\\"%{login}\\\" (ID %{new_id}) がシステムに対して認証しましたが、トークン不整合により ID %{base_id} を複製しました"
+
+msgid "System with login \\\"%{login}\\\" authenticated with token \\\"%{system_token}\\\""
+msgstr "トークン \\\"%{system_token}\\\" でログイン \\\"%{login}\\\" がシステムに対して認証しました"
+
+msgid "System with login \\\"%{login}\\\" authenticated without token header"
+msgstr "トークンヘッダ無しでログイン \\\"%{login}\\\" がシステムに対して認証しました"
+
+msgid "The RMT database has not yet been initialized. Run '%{command}' to set up the database."
+msgstr "RMTデータベースはまだ初期化されていません。データベースをセットアップするには、「%{command}」を実行してください。"
+
+msgid "The SCC credentials are not configured correctly in '%{path}'. You can obtain them from %{url}"
+msgstr "SCC資格情報が「%{path}」で正しく設定されていません。それらの資格情報は %{url} から取得できます"
+
+msgid "The command will list the candidates for removal and will ask for confirmation. You can tell this subcommand to go ahead without asking with the '--no-confirmation' flag."
+msgstr "このコマンドでは、削除対象のシステムを一覧表示して確認を求めます。確認せずにそのままサブコマンドの処理を進めたい場合は、 '--no-confirmation' フラグを指定してください。"
+
+msgid "The following errors occurred while mirroring:"
+msgstr "ミラーリング時に下記のエラーが発生しました:"
+
+msgid "The given date does not follow the proper format. Ensure it follows this format '<year>-<month>-<day>'."
+msgstr "日付が正しい書式になっていません。日付は '<年>-<月>-<日>' の形式で指定してください。"
+
+msgid "The product \"%s\" is a base product and cannot be deactivated"
+msgstr "製品「%s」は基本製品であるため、非アクティブ化できません"
+
+msgid "The product you are attempting to activate (%{product}) is not available on your system's base product (%{system_base}). %{product} is available on %{required_bases}."
+msgstr "この製品 (%{product}) はお使いのシステムの基本製品 (%{system_base}) 内では提供されていません。 %{product} は %{required_bases} で提供されているものです。"
+
+msgid "The product you are attempting to activate (%{product}) requires one of these products to be activated first: %{required_bases}"
+msgstr "この製品 (%{product}) をアクティブ化するには、これらの製品を先にアクティブ化しておく必要があります: %{required_bases}"
+
+msgid "The requested product '%s' is not activated on this system."
+msgstr "要求された製品「%s」はこのシステムでアクティブ化されていません。"
+
+msgid "The requested products '%s' are not activated on the system."
+msgstr "要求された製品「%s」はシステムでアクティブ化されていません。"
+
+msgid "The specified PATH must contain a %{file} file. An offline RMT can create this file with the command '%{command}'."
+msgstr "指定した PATH には %{file} ファイルが含まれていなければなりません。オフライン版の RMT でこのファイルを作成したい場合は、 %{command}' コマンドを実行してください。"
+
+msgid "The subscription with the provided Registration Code does not include the requested product '%s'"
+msgstr "この登録コードのサブスクリプションには、要求された製品 '%s' が含まれていません"
+
+msgid "The subscription with the provided Registration Code is expired"
+msgstr "この登録コードのサブスクリプションは期限切れになっています"
+
+msgid ""
+"There are activated extensions/modules on this system that cannot be migrated. \n"
+"Deactivate them first, and then try migrating again. \n"
+"The product(s) are '%s'. \n"
+"You can deactivate them with \n"
+"%s"
+msgstr ""
+"このシステム内には移行できない拡張またはモジュールが存在しています。\n"
+"これらをいったん非アクティブ化してから再度移行してください。\n"
+"製品は '%s' です。\n"
+"無効化を行うには、下記のコマンドを実行してください:\n"
+"%s"
+
+msgid "There are no repositories marked for mirroring."
+msgstr "ミラーリング用にマーク付けされたリポジトリはありません。"
+
+msgid "There are no systems registered to this RMT instance."
+msgstr "この RMT インスタンスに登録すべきシステムはありません。"
+
+msgid "This can take several minutes. Would you like to continue and clean dangling packages?"
+msgstr "この処理の完了までにはしばらくの時間がかかりますが、このまま続行して不要なファイルを削除してよろしいですか？"
+
+msgid "To clean up downloaded files, please run '%{command}'"
+msgstr "ダウンロードしたファイルをクリーンアップするには、 '%{command}' を実行してください"
+
+msgid "To clean up downloaded files, run '%{command}'"
+msgstr "ダウンロードしたファイルをクリーンアップするには、 '%{command}' を実行してください"
+
+msgid "To target a system for removal, use the command \"%{command}\" for a list of systems with their corresponding logins."
+msgstr "システムの削除を行なうには、対応するログイン情報を指定して \"%{command}\" コマンドを実行してください。"
+
+msgid "Total Mirror Time: %{time}"
+msgstr "合計ミラーリング時間: %{time}"
+
+msgid "Total mirrored repositories: %{repo_count}"
+msgstr "ミラー済みリポジトリ数合計: %{repo_count}"
+
+msgid "Total transferred file size: %{files_size}"
+msgstr "転送済みファイルサイズ合計: %{files_size}"
+
+msgid "Total transferred files: %{files_count}"
+msgstr "転送済みファイル数合計: %{files_count}"
+
+msgid "Total: cleaned %{total_count} (%{total_size}), %{total_db_entries}."
+msgstr "合計: %{total_count} 個 (%{total_size}), %{total_db_entries} 個のデータベース項目。"
+
+msgid "Try to access non existing temporary directory %{name}"
+msgstr "存在していない一時ディレクトリ %{name} にアクセスを試みます"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Unknown Registration Code."
+msgstr "不明な登録コードです。"
+
+msgid "Unknown hash function %{checksum_type}"
+msgstr "不明なハッシュ関数 %{checksum_type}"
+
+msgid "Updated system information for host '%s'"
+msgstr "ホスト「%s」の更新されたシステム情報"
+
+msgid "Updating products"
+msgstr "製品を更新しています"
+
+msgid "Updating repositories"
+msgstr "リポジトリを更新しています"
+
+msgid "Updating subscriptions"
+msgstr "サブスクリプションを更新しています"
+
+msgid "Uptime data is malformed '%s'"
+msgstr "連続稼働時間のデータ '%s' が正しくありません"
+
+msgid "Version"
+msgstr "バージョン"
+
+msgid "Would you like to continue and remove the locally mirrored files of these repositories?"
+msgstr "続行してこれらのリポジトリのミラー済みファイルを削除しますか？"
+
+msgid "curl return code"
+msgstr "curl 終了コード"
+
+msgid "curl return message"
+msgstr "curl 終了メッセージ"
+
+msgid "enabled"
+msgstr "有効"
+
+msgid "hardlink"
+msgstr "ハードリンク"
+
+msgid "importing data from SMT."
+msgstr "SMTからデータをインポートしています。"
+
+msgid "mandatory"
+msgstr "必須"
+
+msgid "mirrored at %{time}"
+msgstr "%{time} にミラー済み"
+
+msgid "n"
+msgstr "n"
+
+msgid "non-mandatory"
+msgstr "非必須"
+
+msgid "not enabled"
+msgstr "有効化されていません"
+
+msgid "not mirrored"
+msgstr "ミラーリングされていません"
+
+msgid "repository by URL %{url} does not exist in database"
+msgstr "URL %{url} のリポジトリはデータベースに存在しません"
+
+msgid "y"
+msgstr "y"
+
+msgid "yes"
+msgstr "はい"

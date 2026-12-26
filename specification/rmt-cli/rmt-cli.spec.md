@@ -2,7 +2,7 @@
 
 ## META
 Deployment:   cli-tool
-Version:      4.16.0
+Version:      4.17.0
 Spec-Schema:  0.4.0
 Author:       SUSE LLC
 License:      GPL-2.0-or-later
@@ -43,14 +43,20 @@ Scope. This Version covers every command of rmt-cli. It does not cover:
   Management Tool
 - the public cloud plug-ins of RMT 3.2.0, and what `systems remove` does
   for the plug-in for registration sharing
-- the message catalogs for languages other than English
 - the script for command completion in the shell
 
 This specification differs from RMT 3.2.0 in these points:
 
-1. rmt-cli writes its messages in English. RMT 3.2.0 has message
-   catalogs for other languages and selects one from the environment
-   variables `LANG` and `LC_CTYPE`.
+1. More messages have a text in the six other languages of RMT 3.2.0.
+   RMT 3.2.0 writes many of its messages in English in every language.
+   These are its newer messages and the messages of its command line
+   library and of its start. Four more have catalog entries that are
+   marked as fuzzy. This Version has a second catalog file for each
+   language, `rmt-additions.po`. The file has a text for each of these
+   messages and for the messages that are new in this specification.
+   It also corrects 20 entries of the catalogs of RMT 3.2.0. No native
+   speaker has checked the second files yet (see message-text and
+   DEPLOYMENT).
 2. No log line has the SCC password or the token of a repository. With
    `http_client.verbose` true, RMT 3.2.0 logs the options of every SCC
    request, and the options have the user name and the password. One
@@ -99,6 +105,13 @@ This specification differs from RMT 3.2.0 in these points:
 | `--before` of `systems purge` | the ten date forms of systems-purge, each with a year of four digits | every form that the date parser of Ruby accepts, for example `28` for a day of the current month |
 | The settings `database.port` and `database.socket` | select the connection to the database server (see INTERFACES) | not read |
 | `version` with `--debug` | a second line with the checksum of the specification | the version number only |
+| Three messages: the last paragraph of the help of `export repos`, `Error while mirroring repository: <message>` and `Could not read '<file>': <error>` | in the language of the run | in English, because RMT 3.2.0 puts the values in before it looks for the catalog entry |
+| A catalog entry with a placeholder that its message does not have | not used (see message-text) | internal error when the message is written |
+| The text `% {name}`, with a space, in a catalog entry | written as it is. `rmt-additions.po` corrects the three entries that have it. | the value, without a space in front of it |
+| A message with a number, without a usable catalog entry | the English text for one thing with the number 1 only | the English text that the plural rule of the selected language gives |
+| The flag `fuzzy` of a catalog entry | in a comment line that starts with `#,` | the text `fuzzy` in any comment line of the entry |
+| A catalog file with a syntax error | not used, and no message about it | internal error at the start |
+| Catalogs of other languages | none | the package has 13 more, and RMT 3.2.0 does not use them |
 
 ## TYPES
 
@@ -563,11 +576,20 @@ Terms that this specification uses:
   bold, `ESC[31m` red, `ESC[32m` green, `ESC[33m` yellow, `ESC[31;1m`
   bold red, `ESC[32;1m` bold green, `ESC[0m` back to normal. rmt-cli
   writes these characters also when its output is not a terminal.
-- Four characters of the messages are not ASCII characters. This
-  specification names them: RIGHT-ARROW is U+2192, LEFT-ARROW is U+2190,
-  DOWN-ARROW is U+2193, and TIMES is U+00D7.
+- Four characters of the English messages are not ASCII characters.
+  This specification names them: RIGHT-ARROW is U+2192, LEFT-ARROW is
+  U+2190, DOWN-ARROW is U+2193, and TIMES is U+00D7. The texts of the
+  other languages have more such characters. This specification writes
+  those as they are.
 - A message is shown between backticks, which are not part of it. `<x>`
-  in a message stands for a value.
+  in a message stands for a value. This specification gives every
+  message in English. message-text gives its text in the language of
+  the run.
+- Display width of a text: the number of columns that the text takes on
+  a terminal. A character counts as 2 columns when its East Asian Width
+  in the Unicode standard is W or F. It counts as 0 when its general
+  category is Mn, Me or Cf. Every other character counts as 1. The
+  width of a control character and of an emoji is not defined.
 
 ## INTERFACES
 
@@ -1160,7 +1182,8 @@ ESC[22m  Only 'yes' will be accepted.
    The last line has two spaces after `ESC[22m` and no line break.
 4. With `confirmation`, read one line from standard input. Drop the
    white space at its ends. If it is not `yes`, write an empty line and
-   `Clean cancelled.`, and end.
+   `Clean cancelled.`, and end. The answer is `yes` in every language,
+   and the block of step 3 shows `yes` in every language.
 5. Write a line break.
 6. For each Repository of step 1:
    a. Write
@@ -1996,6 +2019,10 @@ STEPS:
    without a line break, and read a line. Small and capital letters
    count the same. `y` goes on. `n` ends the command. For every other
    answer, write `Please answer y/n` to standard error and ask again.
+   In another language, the two answers are the texts of the catalog
+   entries `y` and `n`, for example `j` and `n` in German. The question
+   and the line on standard error show these two texts (see
+   message-text).
 4. Delete, 500 systems at a time. One group is one transaction with
    delete-system for each System. A group that fails is tried up to
    three times. Before a new try, write
@@ -2097,7 +2124,10 @@ STEPS:
    `<files>` is `1 file` or `<n> files`.
 4. Without `non_interactive`, write the block below and read one line.
    Drop the white space at its ends. If it is not `yes`, write an empty
-   line and `Clean cancelled.`, and end.
+   line and `Clean cancelled.`, and end. In another language, the
+   answer is the text of the catalog entry `yes`, for example `ja` in
+   German. The block shows that text in place of `yes` (see
+   message-text).
 
 ```
 
@@ -2562,32 +2592,36 @@ for `help` or `version`, and of a run with a wrong command line.
 INPUTS:
 ```
 the environment variable RMT_TEST_ROOT
+the environment variables LANG and LC_CTYPE   // for select-language
 ```
 
 OUTPUTS:
 ```
-Configuration, the host login, the user of the process
+Configuration, the host login, the user of the process, the language
 ```
 
 PRECONDITIONS:
 - none
 
 STEPS:
-1. Run load-configuration; on failure → the error of load-configuration.
-2. Read the host login from the file
+1. Run select-language. rmt-cli writes every message of the run in the
+   language that it gives, also the error messages of the next steps
+   (see message-text).
+2. Run load-configuration; on failure → the error of load-configuration.
+3. Read the host login from the file
    `/etc/zypp/credentials.d/SCCcredentials`: the text after `username=`
    in the first line that has it. A file that is absent or cannot be
    read gives the empty login.
-3. If the user of the process is root, change the group of the process
+4. If the user of the process is root, change the group of the process
    to `nginx` and its user to `_rmt`; on failure → no_privilege_drop.
-4. If the mirror directory exists and the user cannot write to it →
+5. If the mirror directory exists and the user cannot write to it →
    mirror_dir_not_writable.
-5. If the host login is empty and the credentials file of step 2 exists
+6. If the host login is empty and the credentials file of step 3 exists
    and cannot be read, write two lines to standard error and go on:
    `Credentials file (/etc/zypp/credentials.d/SCCcredentials) is not readable by user '<user>'`
    and `Run as root or adjust the permissions.`
-6. If the configuration file has no key `database` → no_database.
-7. When the process gets the signal SIGINT or SIGTERM while a command
+7. If the configuration file has no key `database` → no_database.
+8. When the process gets the signal SIGINT or SIGTERM while a command
    runs, the command stops at once. The cleanup steps of the behaviors
    that are in work still run: step 4 of mirror-one-repository, step 4
    of verify-signature and step 3 of run-locked. After that:
@@ -2598,11 +2632,12 @@ STEPS:
 RMT_TEST_ROOT. When this environment variable has a value, it names a
 directory. rmt-cli then puts this directory in front of every absolute
 path of this specification. These are the paths of the configuration
-file, the credentials file, the mirror directory, the directory `suma`
-and the file `system_uuid`. The variable is for tests only, and it
-changes nothing else. The messages with `/etc/rmt.conf` in their text
-keep that text. The variable does not change the path of a database
-file or of the socket file of a database server.
+file, the credentials file, the mirror directory, the directory `suma`,
+the file `system_uuid` and the catalog directory. The variable is for
+tests only, and it changes nothing else. The messages with
+`/etc/rmt.conf` in their text keep that text. The variable does not
+change the path of a database file or of the socket file of a database
+server.
 
 A process that starts as the user root ignores the variable. It works
 with the paths of this specification, and it writes no message about
@@ -2610,7 +2645,7 @@ the variable. So no environment variable moves the files of a run with
 the rights of root.
 
 POSTCONDITIONS:
-- from step 3 on, the process does not run as root
+- from step 4 on, the process does not run as root
 - no database connection is open yet
 
 ERRORS:
@@ -2626,6 +2661,70 @@ ERRORS:
 - interrupted: an empty line and
   `Interrupted! You might need to rerun this command to have a consistent state.`
   on standard error. Exit code 1.
+
+## BEHAVIOR/INTERNAL: select-language
+Constraint: required
+
+Finds the language of the messages of a run. RMT 3.2.0 finds it in the
+same way.
+
+INPUTS:
+```
+the environment variables LANG and LC_CTYPE
+```
+
+OUTPUTS:
+```
+Language: en | de | fr | ja | es | pt_BR | zh_CN
+```
+
+PRECONDITIONS:
+- none
+
+STEPS:
+1. If the variable `LANG` is set, take its value, also when the value
+   is empty. In every other case take the value of `LC_CTYPE`. If
+   neither variable is set, the language is `en`.
+2. Take the name at the start of the value. The name is two or more of
+   the letters `a` to `z`, as many as the value has there. When `_` and
+   two or more of the letters `A` to `Z` follow, they belong to the
+   name. The name then has as many of these letters as the value has
+   there. If the value does not start with such a name, the language
+   is `en`.
+3. If the name is one of the seven languages, it is the language.
+4. If the first two letters of the name are one of the seven
+   languages, they are the language.
+5. In every other case, the language is `en`.
+
+Values and their results:
+
+| Value | Name | Language |
+|---|---|---|
+| `de_DE.UTF-8` | `de_DE` | `de` |
+| `de` | `de` | `de` |
+| `pt_BR.UTF-8` | `pt_BR` | `pt_BR` |
+| `pt_PT.UTF-8` | `pt_PT` | `en` |
+| `zh_CN.GB18030` | `zh_CN` | `zh_CN` |
+| `zh_TW.UTF-8` | `zh_TW` | `en` |
+| `ja_JP.eucJP` | `ja_JP` | `ja` |
+| `es_419` | `es` | `es` |
+| `french` | `french` | `fr` |
+| `german` | `german` | `en` |
+| `C`, `C.UTF-8`, `POSIX` and the empty value | none | `en` |
+
+The seven languages are English (`en`), German (`de`), French (`fr`),
+Japanese (`ja`), Spanish (`es`), Brazilian Portuguese (`pt_BR`) and
+Simplified Chinese (`zh_CN`). rmt-cli does not read the variables
+`LC_ALL`, `LC_MESSAGES` and `LANGUAGE`. RMT 3.2.0 does not read them.
+The value can name a character set, such as `eucJP`. rmt-cli does not
+use that part (see message-text).
+
+POSTCONDITIONS:
+- the language is one of the seven languages
+- the language does not change during a run
+
+ERRORS:
+- none
 
 ## BEHAVIOR/INTERNAL: load-configuration
 Constraint: required
@@ -2776,6 +2875,267 @@ POSTCONDITIONS:
 ERRORS:
 - none of its own. It reports the errors of the other behaviors.
 
+## BEHAVIOR/INTERNAL: message-text
+Constraint: required
+
+Gives the text of a message in the language of the run. rmt-cli uses it
+for every message that it writes or logs.
+
+INPUTS:
+```
+message: the English text of a message of this specification
+values:  the values of the message
+number:  integer or none        // only for a message with a number
+Language                        // from select-language
+```
+
+OUTPUTS:
+```
+text
+```
+
+PRECONDITIONS:
+- select-language gave the language
+
+STEPS:
+1. With the language `en`, the result is the English text with the
+   values in it. A message with a number has two English texts. The
+   text for one thing is used with the number 1, and the text for
+   several things with every other number. End.
+2. Look for the entry of the message, first in the catalog file
+   `rmt-additions.po` of the language, then in the catalog file `rmt.po`
+   of the language. Take the first entry that is usable.
+3. Without a usable entry, the result is the English text of step 1.
+4. Take the msgstr of the entry. For a message with a number, it is the
+   msgstr of the plural form that the language has for the number.
+5. Replace each placeholder of the msgstr with its value. Every other
+   character of the msgstr stays as it is. A value is put in as it is,
+   also when it has the text of a placeholder.
+
+The catalog files. A catalog file is a text file in UTF-8, in the PO
+format of GNU gettext. Each of the six other languages has two files
+in the catalog directory `/usr/share/rmt/locale`: `<language>/rmt.po`
+and `<language>/rmt-additions.po`. `rmt.po` is the catalog of RMT 3.2.0.
+`rmt-additions.po` has the entries that this Version adds. DEPLOYMENT
+lists the twelve files. rmt-cli reads the two files of the language of
+the run, and no other catalog file. It reads these parts of a file:
+
+- An entry has a line `msgid` with a text and a line `msgstr` with a
+  text. The msgid is the English text of a message. The msgstr is the
+  text of that message in the language of the file.
+- The entry of a message with a number has a line `msgid`, a line
+  `msgid_plural`, and one line `msgstr[N]` for each plural form. N
+  starts at 0.
+- A text is between double quotes. It can go on in the next lines, each
+  between double quotes. In a text, `\n` is a line break, `\"` is a
+  double quote, and `\\` is one backslash.
+- The comment lines of an entry stand before its line `msgid`, and each
+  starts with `#`. An entry has the flag `fuzzy` when one of them
+  starts with `#,` and has the word `fuzzy`.
+- The entry with the empty msgid is the header of the file. rmt-cli
+  does not use it.
+
+A file that is absent, that rmt-cli cannot read, or that does not have
+this form has no entry. rmt-cli writes no message about such a file.
+
+Placeholders. A placeholder is `%{`, a name and `}`. The name is every
+character up to the `}`. In a msgid, a placeholder stands where the
+message has a value. A text with a space after the `%`, such as
+`% {id}`, is no placeholder.
+
+Usable entries. An entry is usable when all of these are true:
+
+- It does not have the flag `fuzzy`.
+- The msgstr of step 4 is not empty.
+- Every placeholder of that msgstr is also a placeholder of the msgid
+  or of the msgid_plural.
+
+The entry of a message. The entry of a message is the entry whose
+msgid is the English text of the message, with a placeholder in place
+of each value. This specification writes a value as `<name>`. The
+names of the values are those of the placeholders of the msgid, and
+they can differ from the names in this specification. These rules
+apply:
+
+1. A placeholder can stand for one value, for several values with the
+   text between them, or for a text that is fixed in this
+   specification. In
+   `Run 'rmt-cli sync' to synchronize with your SUSE Customer Center data first.`
+   the placeholder `%{command}` of the msgid stands for `rmt-cli sync`.
+2. When this is true for more than one msgid, the entry is the one
+   with the most characters outside its placeholders.
+3. The text around a message is not a part of it. Such text is an
+   escape sequence, the start of a log line, spaces at the start of a
+   line, or the border of a table. rmt-cli adds it after message-text.
+4. A value can be the text of another message. rmt-cli gets that text
+   from message-text first. Then it puts the text into the outer
+   message. In `Error while mirroring metadata: <error>`, the error is
+   the message of a failure, in the language of the run.
+5. Some texts of this specification are given as another text with
+   other words. Each of them is a message of its own. The description
+   of `repos disable` has the msgid
+   `Disable mirroring of repositories by a list of repository IDs`.
+6. The six languages have the same msgids. So a message has its entry
+   in every language, or in none.
+
+Plural forms. The number selects one msgstr of an entry with
+`msgid_plural`:
+
+| Language | Plural forms | The form for the number n |
+|---|---|---|
+| `de`, `es` | 2 | form 0 for n = 1, form 1 for every other n |
+| `fr`, `pt_BR` | 2 | form 0 for n = 0 and n = 1, form 1 for every other n |
+| `ja`, `zh_CN` | 1 | form 0 for every n |
+
+These are the rules that the catalogs of RMT 3.2.0 have in their header
+line `Plural-Forms`. rmt-cli uses this table. It does not read that
+line.
+
+The messages with a number are these seven. Every other message has
+one text for every number:
+
+| msgid | msgid_plural | The number |
+|---|---|---|
+| `%{count} file` | `%{count} files` | the number of files |
+| `%{db_entries} database entry` | `%{db_entries} database entries` | the number of DownloadedFile rows |
+| `Found product by target %{target}: %{products}.` | `Found products by target %{target}: %{products}.` | the number of found products |
+| `Product %{products} could not be found and was not enabled.` | `Products %{products} could not be found and were not enabled.` | the number of targets that were not found |
+| `Product %{products} could not be found and was not disabled.` | `Products %{products} could not be found and were not disabled.` | the number of targets that were not found |
+| `Repository by ID %{repos} could not be found and was not enabled.` | `Repositories by IDs %{repos} could not be found and were not enabled.` | the number of ids that were not found |
+| `Repository by ID %{repos} could not be found and was not disabled.` | `Repositories by IDs %{repos} could not be found and were not disabled.` | the number of ids that were not found |
+
+Messages that are built in a special way. In this table, the entry
+`x` is the entry with the msgid `x`. Its text is the result of
+message-text for the message `x`:
+
+| Where | How rmt-cli builds the text |
+|---|---|
+| help: the long description of a command | Each paragraph is a message. A paragraph that starts with `$ ` is no message. In a msgstr, a line break inside a paragraph counts as a space, and several spaces count as one. An empty line of a msgstr separates two paragraphs. |
+| help: the line `Examples:` of a long description | For `products enable`, `products disable`, `products show`, `systems remove` and `systems purge`: the entry `Examples`, then `:`. For every other command: the entry `Examples:`. |
+| help: the long description of `clean packages` | One entry has the three paragraphs. Its msgid starts with `Clean dangling package files based on current repository metadata.` It has line breaks inside its second paragraph, and it ends with a line break. |
+| help: the line `# Default: <value>` | `# `, then the message `Default: <value>` |
+| systems-purge: the question of step 3 | the message `Do you want to delete all the matching systems that contacted this RMT before <date>?`, then ` (`, the entry `y`, `/`, the entry `n` and `) ` |
+| systems-purge: `Please answer y/n` | the entry `Please answer`, a space, the entry `y`, `/` and the entry `n` |
+| systems-purge: `<failure>` | two placeholders with a space between them: `%{error_class}` for the kind of the failure and `%{message}` for its text |
+| systems-purge: the message of step 7 | one of two entries, `Purged all systems that have not contacted this RMT since %{before}.` and the same text with `some` |
+| repos-clean and clean-packages: `Only 'yes' will be accepted.` | the entry `Only '%{input}' will be accepted.` In repos-clean the value is the fixed text `yes`. In clean-packages it is the text of the entry `yes`. |
+| clean-packages: `, hardlink` | `, `, then the entry `hardlink`. It is the value of `%{hardlink}`. For a file that is no hard link the value is empty. |
+| download-files: the block of request_error | The first line is the entry `Request error:`. Each other line is two spaces, an entry, `: ` and the value. The entries are `Request URL`, `Response HTTP status code`, `Response body`, `Response headers`, `curl return code` and `curl return message`. |
+| report-failure: the message of request_failed | One entry has the five lines and the placeholder of the body. Its msgid starts with `SCC API request failed. Error details:`. |
+
+The headings of a table and of CSV output are messages. So are the
+words that a table shows for true and false, such as `Mirror` and
+`Don't Mirror`.
+
+These parts of the output are no messages. They are the same in every
+language:
+
+- the usage of a command, the names of commands and options, and the
+  default value of an option
+- names, descriptions and other values from the database and from SCC
+- a number, a human size, a shown time and a date
+- the names of the TransferResult values
+- the level names of the log, and the form of a log line
+- the lines with RIGHT-ARROW, LEFT-ARROW and DOWN-ARROW, and the start
+  of a line with TIMES
+- the values `true` and `false` in CSV output
+- the files that rmt-cli writes
+
+The text of a failure can come from the operating system, from the
+database, from a library or from `gpg`. Such a text is no message of
+this specification, and its language is not defined.
+
+What rmt-cli reads is the same in every language, with two exceptions.
+The exceptions are the answers of systems-purge and of clean-packages.
+The forms of `--before` have the English names of the months in every
+language.
+
+rmt-cli writes every text in UTF-8, also when the value of `LANG` names
+another character set. RMT 3.2.0 does the same.
+
+Messages without an entry. These messages have no entry in a catalog
+file, so they are in English in every language. Every other message of
+this specification has an entry in each of the six languages:
+
+| Message | Behavior |
+|---|---|
+| `Successfully removed <n> obsolete repositories` | sync |
+| `Removed repositories [<scc ids>] from '<friendly name>'` | store-scc-data |
+| the four log lines of step 4 of mirror-one-repository | mirror-one-repository |
+| `Parsing '<path> (<size>MB)'` | mirror-repomd |
+| `Extracting package list from metadata file <path>` | mirror-debian |
+| `No license directory found for repository '<url>'` | mirror-licenses |
+| `HTTP HEAD request for: <url>`, `HTTP request for: <url>`, `  (cached mtime matches server last modified: <time>)`, `  (new mtime: <time>)`, `Server did not provide 'Last-Modified' header, using current time` | download-files |
+| `Spec-SHA256: ` and the checksum | version |
+| `beta, released`, the description of the option `--release-stage` | parse-command-line |
+
+All of them except the last are written only with the log level debug
+or with the option `--debug`.
+
+Entries that rmt-cli does not use. The file `rmt.po` of a language has
+306 entries. rmt-cli uses 264 of them. The other 42 are for messages of
+the API of rmt-server, for the program `rmt-data-import`, and for
+messages that RMT 3.2.0 does not write. rmt-server writes its messages
+in English. Each line of the block below is the msgid of one of the 42,
+as the catalog files have it between the double quotes:
+
+```
+Required parameters are missing or empty: %s
+Unknown Registration Code.
+Not yet activated Registration Code. Visit https://scc.suse.com to activate it.
+The requested product '%s' is not activated on this system.
+No repositories found for product: %s
+Not all mandatory repositories are mirrored for product %s. Missing Repositories (by ids): %s. On the RMT server, the missing repositories can be enabled with: rmt-cli repos enable %s;  rmt-cli mirror
+No subscription found with this registration code
+The subscription with the provided Registration Code is expired
+The subscription with the provided Registration Code does not include the requested product '%s'
+The product you are attempting to activate (%{product}) requires one of these products to be activated first: %{required_bases}
+The product you are attempting to activate (%{product}) is not available on your system's base product (%{system_base}). %{product} is available on %{required_bases}.
+Uptime data is malformed '%s'
+Updated system information for host '%s'
+No product found on RMT for: %s
+The product \"%s\" is a base product and cannot be deactivated
+Cannot deactivate the product \"%s\". Other activated products depend upon it.
+%s is not yet activated on the system.
+Could not find system with login \\\"%{login}\\\" and password \\\"%{password}\\\"
+Invalid system credentials
+System with login \\\"%{login}\\\" authenticated without token header
+System with login \\\"%{login}\\\" authenticated with token \\\"%{system_token}\\\"
+System with login \\\"%{login}\\\" (ID %{new_id}) authenticated and duplicated from ID %{base_id} due to token mismatch
+Requested service not found
+The requested products '%s' are not activated on the system.
+Multiple base products found: '%s'.
+No base product found.
+There are activated extensions/modules on this system that cannot be migrated. \nDeactivate them first, and then try migrating again. \nThe product(s) are '%s'. \nYou can deactivate them with \n%s
+Enabled mirroring for repository %{repo}
+Repository %{repo} was not found in RMT database, perhaps you no longer have a valid subscription for it
+Added association between %{repo} and product %{product}
+Product %{product} not found!\nTried to attach custom repository %{repo} to product %{product},\nbut that product was not found. Attach it to a different product\nby running '%{command}'\n
+Duplicate entry for system %{system}, skipping
+Failed to import system %{system}
+Hardware information stored for system %{system}
+Path to unpacked SMT data tarball
+Do not import the systems that were registered to the SMT
+Do not import system hardware info from MachineData table
+RMT has not been synced to SCC yet. Please run '%{command}' before
+importing data from SMT.
+Do you want to delete these systems?
+Try to access non existing temporary directory %{name}
+SCC credentials not set.
+```
+
+rmt-cli uses every entry of the files `rmt-additions.po`.
+
+POSTCONDITIONS:
+- with the language `en`, the result is the English text of this
+  specification
+- no catalog file ends a run with an error
+- rmt-cli does not change a catalog file
+
+ERRORS:
+- none. A catalog file or an entry that rmt-cli cannot use gives the
+  English text.
+
 ## BEHAVIOR/INTERNAL: write-log
 Constraint: required
 
@@ -2844,13 +3204,15 @@ PRECONDITIONS:
 - at least one row
 
 STEPS:
-1. A cell can have several lines. The width of a column is the length
-   of the longest line in its heading and its cells.
+1. A cell can have several lines. The width of a column is the greatest
+   display width of a line in its heading and its cells. Display width
+   is a term of TYPES.
 2. A border line starts and ends with `+`, and it has `+` between the
    columns. A column has as many `-` as its width plus 2.
 3. A text line starts and ends with `|`, and it has `|` between the
    columns. A column has one space, the text, spaces up to the width of
-   the column, and one space.
+   the column, and one space. The text and these spaces together have
+   the display width of the column.
 4. Write a border line, the text line of the headings, and a border
    line.
 5. For each row, write one text line per line of its longest cell. A
@@ -2861,7 +3223,7 @@ A value that is none is the empty text. A number is written with its
 digits.
 
 POSTCONDITIONS:
-- every line of the table has the same length
+- every line of the table has the same display width
 
 ERRORS:
 - none
@@ -3838,13 +4200,18 @@ ERRORS:
 - [observable] rmt-cli sends requests only to the host of `scc.host`, to `scc.suse.com` for the product tree when `scc.host` has no value, and to the hosts of the external_url values of the repositories
 - [observable] the two import commands send no request (binds: import-data, import-repos)
 - [observable] a System with an scc_system_id leaves a DeregisteredSystem with that value when rmt-cli removes it (binds: delete-system)
-- [observable] every line of a table has the same length (binds: render-table)
+- [observable] every line of a table has the same display width (binds: render-table)
 - [observable] `clean packages` never removes a file that the current metadata of its repository names (binds: clean-packages)
-- [observable] the only environment variables that change the behavior of rmt-cli are LOG_TO_JOURNALD and RMT_TEST_ROOT; RMT_TEST_ROOT changes nothing for a process that starts as the user root (binds: write-log, start-up)
+- [observable] the only environment variables that change the behavior of rmt-cli are LANG, LC_CTYPE, LOG_TO_JOURNALD and RMT_TEST_ROOT; RMT_TEST_ROOT changes nothing for a process that starts as the user root (binds: select-language, write-log, start-up)
+- [observable] the language of a run changes the text of messages and the answers that systems-purge and clean-packages accept (binds: message-text, systems-purge, clean-packages)
+- [observable] a run without a question has the same exit code, database rows, files and requests in every language (binds: message-text)
+- [observable] with the language `en`, every message is the English text of this specification (binds: message-text)
+- [observable] no catalog file ends a run with an error (binds: message-text)
 - [implementation] rmt-cli has at most 4 transfers open at the same time (binds: download-files)
 - [implementation] a download is written to a temporary file first and then moved to its place (binds: download-files)
 - [implementation] rmt-cli reads and deletes systems in groups of 500, and it sends them to SCC in batches of 50 (binds: systems-purge, systems-scc-sync)
 - [implementation] rmt-cli does not keep the content of a package file in memory as a whole
+- [implementation] rmt-cli reads the texts of the six other languages from the catalog files at run time, and the binary has no copy of them (binds: message-text)
 
 ## EXAMPLES
 
@@ -3860,6 +4227,9 @@ The examples share this setup, unless an example says otherwise:
   name with the status 404.
 - `LOG_TO_JOURNALD` is `1`. The first log line, `<6>INFO: RMT version `
   with the Version of this specification, is not shown in the examples.
+- `LANG` and `LC_CTYPE` are not set, so the language is `en`. The
+  directory `T/usr/share/rmt/locale` has the twelve catalog files of
+  DEPLOYMENT.
 - Every example applies to each of the three engines. With SQLite 3,
   the configuration file names the database file `T/db/rmt.sqlite3`.
   "The database server does not run" is for MariaDB and PostgreSQL.
@@ -4223,6 +4593,33 @@ WHEN:
 THEN:
   stderr contains the text of the failure
   exit_code = 1
+
+### EXAMPLE: repos_clean_answer_is_yes_in_german (of: repos-clean)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the file `M/test/ha/15.6/x86_64/update/x86_64/ha-1.rpm` exists, with a
+    DownloadedFile row that has the file_size 2048
+  standard input has the line `yes`
+WHEN:
+  `rmt-cli repos clean`
+THEN:
+  exit_code = 0
+  stdout has a line that ends with `  Nur 'yes' wird akzeptiert.`
+  stdout has `Löschen von lokal gespiegelten Dateien aus dem Repository 'Test-HA-15.6-Updates'...`
+  stdout ends with `ESC[32mBereinigung beendet. Es wurden etwa 2 KB entfernt.ESC[0m` and a line break
+  the directory `M/test/ha/15.6/x86_64/update` does not exist
+
+### EXAMPLE: repos_clean_german_answer_is_not_accepted (of: repos-clean)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the file `M/test/ha/15.6/x86_64/update/x86_64/ha-1.rpm` exists
+  standard input has the line `ja`
+WHEN:
+  `rmt-cli repos clean`
+THEN:
+  exit_code = 0
+  stdout ends with an empty line and `Bereinigung abgebrochen.`
+  the file exists
 
 ### EXAMPLE: repos_custom_add_creates_repository (of: repos-custom-add)
 GIVEN:
@@ -4779,6 +5176,19 @@ THEN:
   exit_code = 1
   the System S2 exists
 
+### EXAMPLE: systems_purge_answer_in_german (of: systems-purge)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  standard input has the lines `y` and `J`
+WHEN:
+  `rmt-cli systems purge`
+THEN:
+  exit_code = 0
+  stderr is `Bitte antworten Sie j/n`
+  stdout has the question `Möchten Sie alle passenden Systeme löschen, die vor 2026-09-25 mit diesem RMT in Kontakt getreten sind? (j/n) ` twice
+  the last line of stdout is `Alle Systeme, die seit 2026-09-25 nicht mit diesem RMT in Kontakt getreten sind, wurden entfernt.`
+  the System S2 does not exist
+
 ### EXAMPLE: clean_packages_dry_run (of: clean-packages)
 GIVEN:
   `rmt-cli mirror repository 2000` ran before
@@ -4836,6 +5246,31 @@ THEN:
   stderr contains the text of the failure
   exit_code = 1
   the file `R200/x86_64/alpha-1.0-1.x86_64.rpm` exists
+
+### EXAMPLE: clean_packages_answer_in_german (of: clean-packages)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the GIVEN of clean_packages_dry_run
+  standard input has the line `ja`
+WHEN:
+  `rmt-cli clean packages`
+THEN:
+  exit_code = 0
+  stdout has the line `  Nur 'ja' wird akzeptiert.`
+  the last line of stdout is `ESC[32;1mGesamt: 1 Datei (300 Bytes), 1 Datenbankeintrag bereinigt.ESC[0m`
+  the file `R200/x86_64/old-0.9-1.x86_64.rpm` does not exist
+
+### EXAMPLE: clean_packages_english_answer_in_german (of: clean-packages)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the GIVEN of clean_packages_dry_run
+  standard input has the line `yes`
+WHEN:
+  `rmt-cli clean packages`
+THEN:
+  exit_code = 0
+  stdout ends with an empty line and `Bereinigung abgebrochen.`
+  the file `R200/x86_64/old-0.9-1.x86_64.rpm` exists
 
 ### EXAMPLE: version_prints_version (of: version)
 GIVEN:
@@ -5141,6 +5576,77 @@ THEN:
   exit_code = 1
   the directory `R200/.tmp_metadata` does not exist
 
+### EXAMPLE: startup_language_before_configuration (of: start-up)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  `T/etc/rmt.conf` has the two lines `- a` and `- b`
+WHEN:
+  `rmt-cli version`
+THEN:
+  stderr contains `Die Konfigurationsdatei /etc/rmt.conf ist keine YAML-Zuordnung.`
+  exit_code = 1
+
+### EXAMPLE: language_from_lang (of: select-language)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli products list --name Nothing`
+THEN:
+  exit_code = 0
+  stderr is `Keine übereinstimmenden Produkte in der Datenbank gefunden.`
+  stdout is `Standardmäßig werden nur aktivierte Produkte angezeigt. Verwenden Sie die Option '--all', um alle Produkte anzuzeigen.`
+
+### EXAMPLE: language_from_lc_ctype (of: select-language)
+GIVEN:
+  `LANG` is not set
+  `LC_CTYPE` is `fr_FR.UTF-8`
+WHEN:
+  `rmt-cli repos enable`
+THEN:
+  stderr contains `Aucun ID de dépôt fourni`
+  exit_code = 1
+
+### EXAMPLE: language_empty_lang_hides_lc_ctype (of: select-language)
+GIVEN:
+  `LANG` is set, and its value is empty
+  `LC_CTYPE` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli repos enable`
+THEN:
+  stderr contains `No repository IDs supplied`
+  exit_code = 1
+
+### EXAMPLE: language_names_and_first_two_letters (of: select-language)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli repos enable` runs once for each value of `LANG` in the
+  table below
+THEN:
+  each run has the exit_code 1
+  stderr of each run contains the text of its row
+
+| `LANG` | Text in stderr |
+|---|---|
+| `de_AT.UTF-8` | `Keine Repository-IDs angegeben` |
+| `deutsch` | `Keine Repository-IDs angegeben` |
+| `french` | `Aucun ID de dépôt fourni` |
+| `es_419` | `No se ha proporcionado ningún ID de repositorio` |
+| `pt_BR.UTF-8` | `Nenhum ID de repositório fornecido` |
+| `ja_JP.eucJP` | `リポジトリ ID が指定されていません` |
+| `zh_CN.GB18030` | `未提供储存库 ID` |
+
+### EXAMPLE: language_without_catalog_is_english (of: select-language)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli repos enable` runs once for each of these values of `LANG`:
+  `en_US.UTF-8`, `pt_PT.UTF-8`, `zh_TW.UTF-8`, `german`, `DE`, `C.UTF-8`
+  and `POSIX`
+THEN:
+  stderr of each run contains `No repository IDs supplied`
+  each run has the exit_code 1
+
 ### EXAMPLE: configuration_mirror_sources (of: load-configuration)
 GIVEN:
   `T/etc/rmt.conf` has `mirroring.mirror_src: true`
@@ -5302,6 +5808,217 @@ THEN:
   stderr contains `The RMT database has not yet been initialized. Run 'systemctl start rmt-server-migration.service' to set up the database.`
   exit_code = 2
 
+### EXAMPLE: text_from_catalog_of_rmt (of: message-text)
+GIVEN:
+  `LANG` is `ja_JP.UTF-8`
+WHEN:
+  `rmt-cli products show 999`
+THEN:
+  stdout is `ID 999 の製品が見つかりません。`
+  exit_code = 0
+
+### EXAMPLE: text_from_additions_file_first (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli repos enable 4711`
+THEN:
+  stderr is:
+    `Repository mit ID 4711 nicht gefunden.`
+    `Repository 4711 konnte nicht gefunden werden und wurde nicht aktiviert.`
+  exit_code = 1
+  the first line is from `rmt-additions.po`, and the second from `rmt.po`
+
+### EXAMPLE: text_without_additions_file (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the file `T/usr/share/rmt/locale/de/rmt-additions.po` does not exist
+WHEN:
+  `rmt-cli repos enable 4711`
+THEN:
+  stderr is:
+    `Produkt mit ID 4711 nicht gefunden.`
+    `Repository 4711 konnte nicht gefunden werden und wurde nicht aktiviert.`
+  exit_code = 1
+  both lines are from `rmt.po`
+
+### EXAMPLE: text_with_placeholder_that_the_message_does_not_have (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the file `T/usr/share/rmt/locale/de/rmt-additions.po` does not exist
+WHEN:
+  `rmt-cli repos custom add http://127.0.0.1:8100/x/ Other --id my-tools`
+THEN:
+  stderr is:
+    `ESC[31mA repository by the ID my-tools already exists.ESC[0m`
+    `Das benutzerdefinierte Repository konnte nicht hinzugefügt werden.`
+  exit_code = 1
+  the first message is in English, because its entry in `rmt.po` has the
+    placeholder `%{url}`
+
+### EXAMPLE: text_of_corrected_entry (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli repos custom add http://127.0.0.1:8100/x/ Other --id my-tools`
+THEN:
+  stderr is:
+    `ESC[31mEin Repository mit ID my-tools ist bereits vorhanden.ESC[0m`
+    `Das benutzerdefinierte Repository konnte nicht hinzugefügt werden.`
+  exit_code = 1
+
+### EXAMPLE: text_with_number (of: message-text)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli repos enable 4711,4712` with `LANG` set to `de_DE.UTF-8`
+THEN:
+  the last line of stderr is `Repositorys 4711, 4712 konnten nicht gefunden werden und wurden nicht aktiviert.`
+  exit_code = 1
+WHEN:
+  `rmt-cli repos enable 4711,4712` with `LANG` set to `ja_JP.UTF-8`
+THEN:
+  the last line of stderr is `リポジトリ 4711, 4712 が見つからなかったため、有効化されていません。`
+WHEN:
+  `rmt-cli repos enable 4711` with `LANG` set to `ja_JP.UTF-8`
+THEN:
+  the last line of stderr is `リポジトリ 4711 が見つからなかったため、有効化されていません。`
+
+### EXAMPLE: text_with_number_zero_in_french (of: message-text)
+GIVEN:
+  `LANG` is `fr_FR.UTF-8`
+  `rmt-cli mirror repository 2000` ran before
+  the file `R200/x86_64/old-0.9-1.x86_64.rpm` exists with 300 bytes and a
+    modification time of 3 days ago, and no DownloadedFile row has its path
+WHEN:
+  `rmt-cli clean packages --non-interactive --dry-run`
+THEN:
+  exit_code = 0
+  stdout has `RMT a trouvé des fichiers repomd.xml : 1 fichier.`
+  stdout has `1 fichier nettoyé(s) (300 Bytes), 0 entrée de base de données.`
+WHEN:
+  the same command with `LANG` not set
+THEN:
+  stdout has `Cleaned 1 file (300 Bytes), 0 database entries.`
+
+### EXAMPLE: text_with_messages_as_values (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli products show SLES/15.6/x86_64`
+THEN:
+  exit_code = 0
+  stdout is:
+    `Produkt: Test Server 15 SP6 x86_64 (ID: 100)`
+    `Beschreibung: Test product`
+    `Repositorys:`
+    `* Test-Server-15.6-Updates (id: 2000) (Obligatorisch, aktiviert, um 2026-12-01 03:00:00 UTC gespiegelt)`
+    `* Test-Server-15.6-Installer-Updates (id: 2001) (Nicht obligatorisch, aktiviert, um 2026-12-01 03:00:00 UTC gespiegelt)`
+
+### EXAMPLE: text_of_log_lines (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli mirror repository 2000 --debug`
+THEN:
+  exit_code = 0
+  line 1 of stdout is `<6>INFO: RMT-Version ` followed by the Version of
+    this specification
+  stdout has a line that starts with `<6>INFO: Repository Test-Server-15.6-Updates wird in ` and ends with ` gespiegelt`
+  stdout has `<7>DEBUG: Metadatendateien werden gespiegelt`
+  stdout has `<6>INFO: Repository-Metadatensignaturen fehlen`
+  stdout has a line that starts with `<7>DEBUG: HTTP request for: `
+  stdout ends with these lines:
+    `<6>INFO: ESC[32mGespiegelte Repositorien insgesamt: 1ESC[0m`
+    `<6>INFO: ESC[32mInsgesamt übertragene Dateien: 3ESC[0m`
+    `<6>INFO: ESC[32mInsgesamt übertragene Dateigröße: 1.95 KBESC[0m`
+    `<6>INFO: ESC[32mGesamte Spiegelungszeit: 00:00:00ESC[0m`
+    `<6>INFO: ESC[32mSpiegeln abgeschlossen.ESC[0m`
+
+### EXAMPLE: text_of_fuzzy_entry_is_not_used (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the file `T/usr/share/rmt/locale/de/rmt-additions.po` does not exist
+WHEN:
+  `rmt-cli mirror repository 2000 --debug`
+THEN:
+  exit_code = 0
+  stdout has `<7>DEBUG: Mirroring metadata files`
+  stdout has `<6>INFO: Repository-Metadatensignaturen fehlen`
+  line 1 of stdout is `<6>INFO: RMT version ` followed by the Version of
+    this specification
+
+### EXAMPLE: text_in_help (of: message-text)
+GIVEN:
+  `LANG` is `fr_FR.UTF-8`
+WHEN:
+  `rmt-cli repos help enable`
+THEN:
+  exit_code = 0
+  line 1 of stdout is `Syntaxe :`
+  line 2 of stdout is `  rmt-cli repos enable IDS`
+  stdout has the line `Description :`
+  stdout has the line `  Activer la mise en miroir de dépôts selon une liste d'ID de dépôts`
+  stdout has the line `  Exemples :`
+  stdout has the line `  $ rmt-cli repos enable 2526 3263`
+WHEN:
+  `rmt-cli products help show`
+THEN:
+  stdout has the line `  Affiche le produit avec tous ses dépôts et leurs attributs.`
+  stdout has the line `  Exemples:`
+WHEN:
+  `rmt-cli systems help list`
+THEN:
+  stdout has a line that ends with `# Nombre de systèmes à afficher`
+  stdout has a line that ends with `# Valeur par défaut : 20`
+
+### EXAMPLE: text_of_long_description_with_line_breaks (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+WHEN:
+  `rmt-cli clean help packages`
+THEN:
+  exit_code = 0
+  stdout has the line `  Bereinigen Sie hängengebliebene Paketdateien anhand der aktuellen Metadaten des Repositorys.`
+  stdout has the line `  Dieser Befehl durchsucht das Spiegelverzeichnis nach repomd.xml-Dateien, analysiert Metadatendateien und vergleicht ihren Inhalt mit Dateien auf der Festplatte. Dateien, die nicht in den Metadaten aufgeführt und mindestens 2 Tage alt sind, werden als hängengebliebene Dateien betrachtet.`
+  stdout has the line `  Dann werden alle nicht mehr benötigten Dateien von der Festplatte entfernt und die entsprechenden Datenbankeinträge gelöscht.`
+
+### EXAMPLE: text_without_catalog_files (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the directory `T/usr/share/rmt/locale` does not exist
+WHEN:
+  `rmt-cli repos enable 4711`
+THEN:
+  stderr is:
+    `Repository by ID 4711 not found.`
+    `Repository by ID 4711 could not be found and was not enabled.`
+  exit_code = 1
+
+### EXAMPLE: text_with_broken_catalog_file (of: message-text)
+GIVEN:
+  `LANG` is `de_DE.UTF-8`
+  the file `T/usr/share/rmt/locale/de/rmt-additions.po` has the one line
+    `msgid "Repository by ID %{id} not found.`, without the second double quote
+WHEN:
+  `rmt-cli repos enable 4711`
+THEN:
+  stderr is:
+    `Produkt mit ID 4711 nicht gefunden.`
+    `Repository 4711 konnte nicht gefunden werden und wurde nicht aktiviert.`
+  exit_code = 1
+  rmt-cli writes nothing about the catalog file
+
+### EXAMPLE: text_is_utf8_for_every_character_set (of: message-text)
+GIVEN:
+  the setup
+WHEN:
+  `rmt-cli products show 999` runs with `LANG` set to `ja_JP.eucJP`,
+  and again with `LANG` set to `ja_JP.UTF-8`
+THEN:
+  the two runs write the same bytes to stdout
+  stdout is the UTF-8 form of `ID 999 の製品が見つかりません。` and a line break
+
 ### EXAMPLE: log_journal_format (of: write-log)
 GIVEN:
   the test server has the test SCC data
@@ -5341,6 +6058,22 @@ THEN:
     `|     | SLES/15.7/x86_64 |         |        |         |                         |`
     `+-----+------------------+---------+--------+---------+-------------------------+`
     `Only enabled products are shown by default. Use the '--all' option to see all products.`
+
+### EXAMPLE: table_with_wide_characters (of: render-table)
+GIVEN:
+  `LANG` is `ja_JP.UTF-8`
+WHEN:
+  `rmt-cli repos custom list`
+THEN:
+  exit_code = 0
+  stdout is:
+    `+----------+----------+------------------------------+--------------------+-----------------------+--------------------+`
+    `| ID       | 名前     | URL                          | 必須ですか?        | ミラーリングしますか? | 前回のミラーリング |`
+    `+----------+----------+------------------------------+--------------------+-----------------------+--------------------+`
+    `| my-tools | My Tools | http://127.0.0.1:8100/tools/ | 必須ではありません | ミラーリング          |                    |`
+    `+----------+----------+------------------------------+--------------------+-----------------------+--------------------+`
+  every line has the display width 120
+  `必須ですか?` has the display width 11, and 7 spaces follow it in its cell
 
 ### EXAMPLE: csv_with_line_break_and_empty_text (of: render-csv)
 GIVEN:
@@ -5765,6 +6498,7 @@ This specification names no library. rmt-cli needs these functions:
 - a YAML parser, a JSON parser and an XML parser
 - the checksums MD5, SHA1, SHA256, SHA384 and SHA512
 - the compression formats gzip, bzip2, xz and zstd
+- a reader for catalog files in the PO format (see message-text)
 
 The hints for the target language select the libraries. Functions of
 the standard library of the language come first.
@@ -5798,6 +6532,38 @@ Files:
 | the database file, with SQLite 3 | The path is `database.database` of the Configuration, for example `/var/lib/rmt/rmt.sqlite3`. rmt-cli and rmt-server read and write it. |
 | the database file with `.lock` at its end, with SQLite 3 | The file of the command lock. rmt-cli creates it. |
 | /etc/zypp/credentials.d/SCCcredentials | The registration of the host itself. rmt-cli reads the login from it. |
+| /usr/share/rmt/locale | The catalog directory, with the catalog files of the table below. rmt-cli reads the two files of the language of the run. |
+
+Catalog files. The package installs twelve catalog files, each with the
+mode 0644. They are in the directory `files/locale` of the repository
+of this specification. A translation copies them and writes none of
+them. A file is unchanged when it has the checksum of the table:
+
+| File in `files/locale` | Path on the host | SHA-256 checksum |
+|---|---|---|
+| de/rmt.po | /usr/share/rmt/locale/de/rmt.po | ac6aaa20941b47167b3fb9ddc9470ea15e9ea7dcbd4395399a1823c860eb6420 |
+| de/rmt-additions.po | /usr/share/rmt/locale/de/rmt-additions.po | ee493ebf252beb229e17d5a1c3290a56cf2b1f7cdac24ebf86c3312d9de6a413 |
+| es/rmt.po | /usr/share/rmt/locale/es/rmt.po | 8ee7aec03cfeb37502de04929885e97d5a663ecf5ffc5ea4760e5bba7b619697 |
+| es/rmt-additions.po | /usr/share/rmt/locale/es/rmt-additions.po | 5a49a19ff932c55cb881ae2f8d0421f805a1360bf613aec566aee6ca8cefda72 |
+| fr/rmt.po | /usr/share/rmt/locale/fr/rmt.po | edc3d16abfcb83f9699915685b059644091a05cc37f504c75179786847315c1c |
+| fr/rmt-additions.po | /usr/share/rmt/locale/fr/rmt-additions.po | 543caebd6c204392243ad6c44fb28b37fc455b0893e05b630731fa23f06a16fa |
+| ja/rmt.po | /usr/share/rmt/locale/ja/rmt.po | f6af5aac642002d8c4f595cea614a4029eaba46ba72c4606a0d5825cd57b6822 |
+| ja/rmt-additions.po | /usr/share/rmt/locale/ja/rmt-additions.po | 418f7e8a3b8fe5f5c5a352c1364b0d25bbbe6db1b1591d650ec730df5f34eb14 |
+| pt_BR/rmt.po | /usr/share/rmt/locale/pt_BR/rmt.po | 5a16aeabd2000f00fe4e5139ecebd17d24e7cbf3eb6b86ca015f338c240374dd |
+| pt_BR/rmt-additions.po | /usr/share/rmt/locale/pt_BR/rmt-additions.po | 5531c693bc24e8d83237ce6a4a0c9031e04921beb113f085e8cdd372a77a7ba1 |
+| zh_CN/rmt.po | /usr/share/rmt/locale/zh_CN/rmt.po | 3780f7debefc5b5c9f8d149b8abcd2c77c59f3bd2f52059be52dfe0fe6c2e1f4 |
+| zh_CN/rmt-additions.po | /usr/share/rmt/locale/zh_CN/rmt-additions.po | 46be36c3cbf38f42b7bdf8502b4d78b53f8de8b1c174e6cffac86f35a3023e56 |
+
+The six files `rmt.po` are the catalogs of RMT 3.2.0, without a change.
+Each has 306 entries. The six files `rmt-additions.po` are new in this
+Version. Each has 66 entries for messages that have no usable entry in
+`rmt.po`. Together they also have 20 entries that correct an entry of
+`rmt.po`: 7 in German, 2 in Spanish, 7 in Brazilian Portuguese, 1 in
+Japanese and 3 in Simplified Chinese. A comment line in the file says
+what each of these entries corrects. An AI model wrote the files
+`rmt-additions.po`, and no native speaker has checked them yet. A
+change of a catalog file changes its checksum, so it needs a new
+Version of this specification.
 
 The manual page is `rmt-cli.8`, in section 8, as in RMT 3.2.0. The
 package installs it in the directory for manual pages of section 8. A
@@ -5806,7 +6572,7 @@ template says, from a source file `rmt-cli.8.md`. It does not copy the
 manual page of RMT 3.2.0. The page has the commands with their
 descriptions and options from the tables of parse-command-line. It
 also has the exit codes, the files and the environment variables of
-this section.
+this section. The page is in English.
 
 The page also has a section with the title `MOVING THE DATABASE`. It
 is about the command `rmt-server database-copy` of the server binary
@@ -5836,6 +6602,8 @@ Environment variables:
 
 | Variable | Effect |
 |---|---|
+| LANG | Selects the language of the messages (see select-language) |
+| LC_CTYPE | Selects the language of the messages when LANG is not set |
 | LOG_TO_JOURNALD | A value that is not empty selects the journal format of the log (see write-log) |
 | RMT_TEST_ROOT | For tests: a directory in front of every absolute path (see start-up). A process that starts as root ignores it. |
 
@@ -5870,9 +6638,10 @@ Service units. The names are those of RMT 3.2.0:
 
 Each service has the type simple and no restart. It wants
 `rmt-server.service` and starts after it. It sets the environment
-variables `LOG_TO_JOURNALD=1`, `LANG=en` and `HOME=/var/lib/rmt`. It has
-the directives below. The service manager starts the services as root,
-and rmt-cli changes the user.
+variables `LOG_TO_JOURNALD=1`, `LANG=en` and `HOME=/var/lib/rmt`. With
+`LANG=en`, the log of the services is in English. Each service has the
+directives below. The service manager starts the services as root, and
+rmt-cli changes the user.
 
 ```
 ProtectSystem=full
@@ -5898,7 +6667,7 @@ template in the points below:
 | NETWORK-CALLS | forbidden | Requests to SCC and to the hosts of the repositories are the purpose of the tool. |
 | EXIT-CODE-ERROR, EXIT-CODE-INVOCATION | 1 for a logical error, 2 for a wrong invocation | 1 for both, 2 for the database, 3 for the SCC credentials, as RMT 3.2.0 has them |
 | STREAM-DIAGNOSTICS, STREAM-OUTPUT | diagnostics on standard error, results on standard output | The log, with its warnings, goes to standard output. |
-| CONFIG-ENV-VARS | forbidden | LOG_TO_JOURNALD selects the format of the log. The units of RMT 3.2.0 set it. |
+| CONFIG-ENV-VARS | forbidden | LOG_TO_JOURNALD selects the format of the log. LANG, or LC_CTYPE without it, selects the language of the messages. RMT 3.2.0 reads the three variables in the same way, and its units set LOG_TO_JOURNALD and LANG. |
 | TEST-INJECTION | one declared environment variable | RMT_TEST_ROOT. A process that starts as root ignores it. |
 | PRESET-SYSTEM | systemd-style presets | None. The settings come from the file `/etc/rmt.conf`, which rmt-server reads too. |
 | PERSISTENCE | none, or local files | The database of the Configuration. With SQLite 3 it is a local file, which the template supports. With MariaDB and PostgreSQL it is on a database server. |
@@ -5913,3 +6682,5 @@ This specification does not cover these parts of the package of RMT
 
 - the script for command completion in the shell
 - the program `rmt-data-import`
+- the catalogs of 13 more languages, which RMT 3.2.0 does not use, and
+  its catalog for English, whose entries are all empty
